@@ -5,6 +5,8 @@ VisualStudioVersion = 17.10.35013.160
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InfoTrack.Server", "PF.Server\InfoTrack.Server.csproj", "{246FBB57-9926-48BA-B808-2F47E0127C97}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InfoTrack.Shared", "InfoTrack.Shared\InfoTrack.Shared.csproj", "{BE985BE3-727F-49A6-982A-65392B81BC74}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{246FBB57-9926-48BA-B808-2F47E0127C97}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{246FBB57-9926-48BA-B808-2F47E0127C97}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{246FBB57-9926-48BA-B808-2F47E0127C97}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE985BE3-727F-49A6-982A-65392B81BC74}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE985BE3-727F-49A6-982A-65392B81BC74}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE985BE3-727F-49A6-982A-65392B81BC74}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE985BE3-727F-49A6-982A-65392B81BC74}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
