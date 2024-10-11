@@ -11,7 +11,16 @@ namespace InfoTrack.Shared.Models
     public class Turno
     {
         [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int IdTurno { get; set; }
+
+
+        public double Legajo { get; set; }
+        public DateTime FechaTurno { get; set; }
+        public DateTime HoraEstimadaAtencion { get; set; }
+        public DateTime HorarRealAtencion { get; set; }
+
+
 
         public int IdEstadoTurno { get; set; }
         [ForeignKey("IdEstadoTurno")]

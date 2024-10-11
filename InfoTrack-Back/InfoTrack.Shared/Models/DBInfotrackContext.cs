@@ -14,5 +14,22 @@ namespace InfoTrack.Shared.Models
         {
                 
         }
+
+        public DbSet<EstadoTurno> EstadoTurnos { get; set; }
+        public DbSet<FilaVirtual> FilasVirtuales { get; set; }
+        public DbSet<Turno> Turnos { get; set; }
+        public DbSet<Tramite> Tramites { get; set; }
+        public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<Notificacion> Notificaciones { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<EstadoTurno>().ToTable("EstadoTurno");
+            modelBuilder.Entity<FilaVirtual>().ToTable("FilaVirtual");
+            modelBuilder.Entity<Turno>().ToTable("Turno");
+            modelBuilder.Entity<Tramite>().ToTable("Tramite");
+            modelBuilder.Entity<Usuario>().ToTable("Usuario");
+            modelBuilder.Entity<Notificacion>().ToTable("Notificacion");
+        }
     }
 }
