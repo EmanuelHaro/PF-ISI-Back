@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace InfoTrack.Shared.Models
 {
-    public class EstadoTurno
+    public class EstadoTurnoDTO
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

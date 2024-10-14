@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace InfoTrack.Shared.Models
 {
-    public class Tramite
+    public class TramiteDTO
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

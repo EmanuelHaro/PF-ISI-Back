@@ -8,14 +8,17 @@ using System.Threading.Tasks;
 
 namespace InfoTrack.Shared.Models
 {
-    public class FilaVirtual
+    public class NotificacionDTO
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int IdFilaVirtual { get; set; }
+        public int IdNotificacion { get; set; }
 
-        public int IdTurno { get; set; }
-        [ForeignKey("IdTurno")]
-        public virtual Turno? Turno { get; set; }
+        public string Mensaje { get; set; }
+        public DateTime FechaEnvio { get; set; }
+
+        public int IdUsuario { get; set; }
+        [ForeignKey("IdUsuario")]
+        public virtual UsuarioDTO? Usuario { get; set; }
     }
 }
