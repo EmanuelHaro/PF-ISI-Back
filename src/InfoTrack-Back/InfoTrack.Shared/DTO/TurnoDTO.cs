@@ -1,15 +1,17 @@
-﻿using InfoTrack.Shared.Models;
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace InfoTrack.Shared
+namespace InfoTrack.Shared.Models
 {
-    public  class Turno
+    public class TurnoDTO
     {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int IdTurno { get; set; }
 
 
@@ -19,10 +21,19 @@ namespace InfoTrack.Shared
         public DateTime HoraRealAtencion { get; set; }
 
 
+
         public int IdEstadoTurno { get; set; }
-        public virtual EstadoTurnoDTO? EstadoTurno { get; set; }
+        [ForeignKey("IdEstadoTurno")]
+        public virtual EstadoTurnoDTO? EstadoTurno{ get; set; }
 
         public int IdTramite { get; set; }
+        [ForeignKey("IdTramite")]
         public virtual TramiteDTO? Tramite { get; set; }
+
+        public int IdUsuario { get; set; }
+        [ForeignKey("IdUsuario")]
+        public virtual UsuarioDTO? Usuario { get; set; }
+
+
     }
 }

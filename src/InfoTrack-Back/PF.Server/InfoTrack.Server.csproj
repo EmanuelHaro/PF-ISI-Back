@@ -16,7 +16,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\InfoTrack.Services\InfoTrack.Services.csproj" />
     <ProjectReference Include="..\InfoTrack.Shared\InfoTrack.Shared.csproj" />
+    <ProjectReference Include="..\InfoTrack.Utilities\InfoTrack.Utilities.csproj" />
   </ItemGroup>
 
 </Project>

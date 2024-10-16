@@ -1,12 +1,11 @@
-﻿using InfoTrack.Shared.Models;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace InfoTrack.Shared
+namespace InfoTrack.Shared.Models
 {
     public class Notificacion
     {
@@ -15,7 +14,7 @@ namespace InfoTrack.Shared
         public string Mensaje { get; set; }
         public DateTime FechaEnvio { get; set; }
 
-        public int IdUsuario { get; set; }
-        public virtual UsuarioDTO? Usuario { get; set; }
+        public int IdTurno { get; set; }
+        public virtual TurnoDTO? Turno { get; set; }
     }
 }

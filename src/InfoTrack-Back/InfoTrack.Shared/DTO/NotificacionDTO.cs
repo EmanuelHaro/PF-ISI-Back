@@ -17,8 +17,8 @@ namespace InfoTrack.Shared.Models
         public string Mensaje { get; set; }
         public DateTime FechaEnvio { get; set; }
 
-        public int IdUsuario { get; set; }
-        [ForeignKey("IdUsuario")]
-        public virtual UsuarioDTO? Usuario { get; set; }
+        public int IdTurno { get; set; }
+        [ForeignKey("IdTurno")]
+        public virtual TurnoDTO? Turno { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace InfoTrack.Shared
+﻿namespace InfoTrack.Shared.Models
 {
     public class EstadoTurno
     {

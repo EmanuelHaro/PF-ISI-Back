@@ -6,11 +6,10 @@ using System.Threading.Tasks;
 
 namespace InfoTrack.Shared
 {
-    public class Usuario
+    public class ResponseAPI<T>
     {
-        public int IdUsuario { get; set; }
-
-        public string User { get; set; }
-        public string Password { get; set; }
+        public bool EsCorrecto { get; set; }
+        public T Valor { get; set; }
+        public string? Mensaje { get; set; }
     }
 }

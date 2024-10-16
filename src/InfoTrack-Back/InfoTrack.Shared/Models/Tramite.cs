@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace InfoTrack.Shared
+namespace InfoTrack.Shared.Models
 {
     public class Tramite
     {

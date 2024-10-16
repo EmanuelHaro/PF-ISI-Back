@@ -12,7 +12,7 @@ namespace InfoTrack.Shared.Models
         [Key]
         public int IdUsuario { get; set; }
 
-        public string User { get; set; }
-        public string Password { get; set; }
+        public string Username { get; set; }
+        public string Contraseña { get; set; }
     }
 }

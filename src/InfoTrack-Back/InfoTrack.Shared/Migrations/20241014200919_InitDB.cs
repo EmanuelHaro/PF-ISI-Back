@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace InfoTrack.Shared.Migrations
 {
     /// <inheritdoc />
-    public partial class InitBD : Migration
+    public partial class InitDB : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -60,9 +60,10 @@ namespace InfoTrack.Shared.Migrations
                     Legajo = table.Column<double>(type: "float", nullable: false),
                     FechaTurno = table.Column<DateTime>(type: "datetime2", nullable: false),
                     HoraEstimadaAtencion = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    HorarRealAtencion = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    HoraRealAtencion = table.Column<DateTime>(type: "datetime2", nullable: false),
                     IdEstadoTurno = table.Column<int>(type: "int", nullable: false),
-                    IdTramite = table.Column<int>(type: "int", nullable: false)
+                    IdTramite = table.Column<int>(type: "int", nullable: false),
+                    IdUsuario = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -79,23 +80,8 @@ namespace InfoTrack.Shared.Migrations
                         principalTable: "Tramite",
                         principalColumn: "IdTramite",
                         onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Notificacion",
-                columns: table => new
-                {
-                    IdNotificacion = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Mensaje = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    FechaEnvio = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    IdUsuario = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Notificacion", x => x.IdNotificacion);
                     table.ForeignKey(
-                        name: "FK_Notificacion_Usuario_IdUsuario",
+                        name: "FK_Turno_Usuario_IdUsuario",
                         column: x => x.IdUsuario,
                         principalTable: "Usuario",
                         principalColumn: "IdUsuario",
@@ -121,15 +107,36 @@ namespace InfoTrack.Shared.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "Notificacion",
+                columns: table => new
+                {
+                    IdNotificacion = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Mensaje = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    FechaEnvio = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IdTurno = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Notificacion", x => x.IdNotificacion);
+                    table.ForeignKey(
+                        name: "FK_Notificacion_Turno_IdTurno",
+                        column: x => x.IdTurno,
+                        principalTable: "Turno",
+                        principalColumn: "IdTurno",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_FilaVirtual_IdTurno",
                 table: "FilaVirtual",
                 column: "IdTurno");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Notificacion_IdUsuario",
+                name: "IX_Notificacion_IdTurno",
                 table: "Notificacion",
-                column: "IdUsuario");
+                column: "IdTurno");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Turno_IdEstadoTurno",
@@ -140,6 +147,11 @@ namespace InfoTrack.Shared.Migrations
                 name: "IX_Turno_IdTramite",
                 table: "Turno",
                 column: "IdTramite");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Turno_IdUsuario",
+                table: "Turno",
+                column: "IdUsuario");
         }
 
         /// <inheritdoc />
@@ -155,13 +167,13 @@ namespace InfoTrack.Shared.Migrations
                 name: "Turno");
 
             migrationBuilder.DropTable(
-                name: "Usuario");
-
-            migrationBuilder.DropTable(
                 name: "EstadoTurno");
 
             migrationBuilder.DropTable(
                 name: "Tramite");
+
+            migrationBuilder.DropTable(
+                name: "Usuario");
         }
     }
 }

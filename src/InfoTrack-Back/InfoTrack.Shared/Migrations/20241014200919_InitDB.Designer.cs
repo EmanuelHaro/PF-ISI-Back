@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InfoTrack.Shared.Migrations
 {
     [DbContext(typeof(DBInfotrackContext))]
-    [Migration("20241014132349_InitBD")]
-    partial class InitBD
+    [Migration("20241014200919_InitDB")]
+    partial class InitDB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,7 +25,7 @@ namespace InfoTrack.Shared.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.EstadoTurno", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.EstadoTurnoDTO", b =>
                 {
                     b.Property<int>("IdEstadoTurno")
                         .ValueGeneratedOnAdd()
@@ -42,7 +42,7 @@ namespace InfoTrack.Shared.Migrations
                     b.ToTable("EstadoTurno", (string)null);
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.FilaVirtual", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.FilaVirtualDTO", b =>
                 {
                     b.Property<int>("IdFilaVirtual")
                         .ValueGeneratedOnAdd()
@@ -60,7 +60,7 @@ namespace InfoTrack.Shared.Migrations
                     b.ToTable("FilaVirtual", (string)null);
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.Notificacion", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.NotificacionDTO", b =>
                 {
                     b.Property<int>("IdNotificacion")
                         .ValueGeneratedOnAdd()
@@ -71,7 +71,7 @@ namespace InfoTrack.Shared.Migrations
                     b.Property<DateTime>("FechaEnvio")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("IdUsuario")
+                    b.Property<int>("IdTurno")
                         .HasColumnType("int");
 
                     b.Property<string>("Mensaje")
@@ -80,12 +80,12 @@ namespace InfoTrack.Shared.Migrations
 
                     b.HasKey("IdNotificacion");
 
-                    b.HasIndex("IdUsuario");
+                    b.HasIndex("IdTurno");
 
                     b.ToTable("Notificacion", (string)null);
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.Tramite", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.TramiteDTO", b =>
                 {
                     b.Property<int>("IdTramite")
                         .ValueGeneratedOnAdd()
@@ -102,7 +102,7 @@ namespace InfoTrack.Shared.Migrations
                     b.ToTable("Tramite", (string)null);
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.Turno", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.TurnoDTO", b =>
                 {
                     b.Property<int>("IdTurno")
                         .ValueGeneratedOnAdd()
@@ -116,13 +116,16 @@ namespace InfoTrack.Shared.Migrations
                     b.Property<DateTime>("HoraEstimadaAtencion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("HorarRealAtencion")
+                    b.Property<DateTime>("HoraRealAtencion")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("IdEstadoTurno")
                         .HasColumnType("int");
 
                     b.Property<int>("IdTramite")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdUsuario")
                         .HasColumnType("int");
 
                     b.Property<double>("Legajo")
@@ -134,10 +137,12 @@ namespace InfoTrack.Shared.Migrations
 
                     b.HasIndex("IdTramite");
 
+                    b.HasIndex("IdUsuario");
+
                     b.ToTable("Turno", (string)null);
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.Usuario", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.UsuarioDTO", b =>
                 {
                     b.Property<int>("IdUsuario")
                         .ValueGeneratedOnAdd()
@@ -158,9 +163,9 @@ namespace InfoTrack.Shared.Migrations
                     b.ToTable("Usuario", (string)null);
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.FilaVirtual", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.FilaVirtualDTO", b =>
                 {
-                    b.HasOne("InfoTrack.Shared.Models.Turno", "Turno")
+                    b.HasOne("InfoTrack.Shared.Models.TurnoDTO", "Turno")
                         .WithMany()
                         .HasForeignKey("IdTurno")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -169,34 +174,42 @@ namespace InfoTrack.Shared.Migrations
                     b.Navigation("Turno");
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.Notificacion", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.NotificacionDTO", b =>
                 {
-                    b.HasOne("InfoTrack.Shared.Models.Usuario", "Usuario")
+                    b.HasOne("InfoTrack.Shared.Models.TurnoDTO", "Turno")
                         .WithMany()
-                        .HasForeignKey("IdUsuario")
+                        .HasForeignKey("IdTurno")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Usuario");
+                    b.Navigation("Turno");
                 });
 
-            modelBuilder.Entity("InfoTrack.Shared.Models.Turno", b =>
+            modelBuilder.Entity("InfoTrack.Shared.Models.TurnoDTO", b =>
                 {
-                    b.HasOne("InfoTrack.Shared.Models.EstadoTurno", "EstadoTurno")
+                    b.HasOne("InfoTrack.Shared.Models.EstadoTurnoDTO", "EstadoTurno")
                         .WithMany()
                         .HasForeignKey("IdEstadoTurno")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("InfoTrack.Shared.Models.Tramite", "Tramite")
+                    b.HasOne("InfoTrack.Shared.Models.TramiteDTO", "Tramite")
                         .WithMany()
                         .HasForeignKey("IdTramite")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("InfoTrack.Shared.Models.UsuarioDTO", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("EstadoTurno");
 
                     b.Navigation("Tramite");
+
+                    b.Navigation("Usuario");
                 });
 #pragma warning restore 612, 618
         }
