@@ -1,6 +1,6 @@
 import sqlalchemy
 # from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlmodel import SQLModel, create_engine
 
 # Configuración de la base de datos
@@ -18,8 +18,6 @@ connection_url = sqlalchemy.engine.URL.create(
     database=DATABASE,
     query={"driver": "ODBC Driver 17 for SQL Server"}
 )
-
-
 
 # logger.info("Conectando a SQL Server con la cadena de conexión: %s", connection_url)
 

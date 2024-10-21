@@ -1,11 +1,10 @@
 import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 from starlette.status import HTTP_404_NOT_FOUND, HTTP_204_NO_CONTENT
 
 from schemas.faq import FAQCreate, FAQResponse  # Importar los esquemas de Pydantic
-from config.database import get_db
+from config.database import get_db, Session
 from models.faq import FAQ
 
 faq = APIRouter()
