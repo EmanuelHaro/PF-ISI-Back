@@ -1,0 +1,65 @@
+using InfoTrack.Dominio.Models;
+using Microsoft.EntityFrameworkCore;
+using InfoTrack.Utilities;
+using InfoTrack.Services.Contrato;
+using InfoTrack.Services.Servicio;
+using InfoTrack.Infraestructura.Contrato;
+using InfoTrack.Infraestructura.Servicio;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+
+builder.Services.AddControllers();
+// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+
+
+builder.Services.AddScoped<IEstadoTurnoServicio, EstadoTurnoServicio>();
+builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
+builder.Services.AddScoped<ITurnoServicio, TurnoServicio>();
+builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
+builder.Services.AddTransient(typeof(IGenericoRepositorio<>), typeof(GenericoRepositorio<>));
+
+
+
+builder.Services.AddAutoMapper(typeof(AutoMapperProfiles));
+
+builder.Services.AddDbContext<DBInfotrackContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("InfoTrackConnection")));
+
+
+
+builder.Services.AddCors(opciones =>
+{
+    opciones.AddPolicy("nuevaPolitica", app =>
+    {
+        app.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+    });
+});
+
+var app = builder.Build();
+
+//using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER MIGRACIONES
+//{
+//    var services = serviceScope.ServiceProvider;
+//    var context = services.GetRequiredService<DBInfotrackContext>();
+//    context.Database.Migrate();
+//}
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseAuthorization();
+
+app.UseCors("nuevaPolitica");
+
+app.MapControllers();
+
+app.Run();

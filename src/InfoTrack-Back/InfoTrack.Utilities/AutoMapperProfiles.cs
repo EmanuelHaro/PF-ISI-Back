@@ -1,5 +1,5 @@
 ﻿using AutoMapper;
-using InfoTrack.Shared.Models;
+using InfoTrack.Dominio.Models;
 
 namespace InfoTrack.Utilities
 {
