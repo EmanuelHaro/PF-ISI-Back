@@ -1,4 +1,6 @@
 # Ignore Python project files
+chroma/
+_temp/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
