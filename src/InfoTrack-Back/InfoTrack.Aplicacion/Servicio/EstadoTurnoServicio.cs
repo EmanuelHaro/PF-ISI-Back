@@ -74,15 +74,15 @@ namespace InfoTrack.Services.Servicio
         {
             try
             {
-                List<EstadoTurnoDTO> listaArticulos = new List<EstadoTurnoDTO>();
+                List<EstadoTurnoDTO> listaEstadoTurno = new List<EstadoTurnoDTO>();
                 var listaDB = await _modeloRepositorio.Obtener().ToListAsync();
 
                 foreach (var estadoTurno in listaDB)
                 {
-                    listaArticulos.Add(estadoTurno);
+                    listaEstadoTurno.Add(estadoTurno);
                 }
 
-                List<EstadoTurno> lista = _mapper.Map<List<EstadoTurno>>(listaArticulos);
+                List<EstadoTurno> lista = _mapper.Map<List<EstadoTurno>>(listaEstadoTurno);
                 return lista;
 
             }

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InfoTrack.Dominio.Migrations
 {
     [DbContext(typeof(DBInfotrackContext))]
-    [Migration("20241014200919_InitDB")]
+    [Migration("20241021131508_InitDB")]
     partial class InitDB
     {
         /// <inheritdoc />
@@ -113,7 +113,7 @@ namespace InfoTrack.Dominio.Migrations
                     b.Property<DateTime>("FechaTurno")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("HoraEstimadaAtencion")
+                    b.Property<DateTime>("HoraDePedido")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("HoraRealAtencion")
@@ -125,19 +125,18 @@ namespace InfoTrack.Dominio.Migrations
                     b.Property<int>("IdTramite")
                         .HasColumnType("int");
 
-                    b.Property<int>("IdUsuario")
-                        .HasColumnType("int");
-
                     b.Property<double>("Legajo")
                         .HasColumnType("float");
+
+                    b.Property<string>("NombreTurno")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("IdTurno");
 
                     b.HasIndex("IdEstadoTurno");
 
                     b.HasIndex("IdTramite");
-
-                    b.HasIndex("IdUsuario");
 
                     b.ToTable("Turno", (string)null);
                 });
@@ -150,11 +149,11 @@ namespace InfoTrack.Dominio.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdUsuario"));
 
-                    b.Property<string>("Password")
+                    b.Property<string>("Contraseña")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("User")
+                    b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -199,17 +198,9 @@ namespace InfoTrack.Dominio.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("InfoTrack.Dominio.Models.UsuarioDTO", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("EstadoTurno");
 
                     b.Navigation("Tramite");
-
-                    b.Navigation("Usuario");
                 });
 #pragma warning restore 612, 618
         }

@@ -30,9 +30,9 @@ namespace InfoTrack.Dominio.Models
         [ForeignKey("IdTramite")]
         public virtual TramiteDTO? Tramite { get; set; }
 
-        public int IdUsuario { get; set; }
-        [ForeignKey("IdUsuario")]
-        public virtual UsuarioDTO? Usuario { get; set; }
+        //public int IdUsuario { get; set; }
+        //[ForeignKey("IdUsuario")]
+        //public virtual UsuarioDTO? Usuario { get; set; }
 
 
     }

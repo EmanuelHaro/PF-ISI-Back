@@ -25,7 +25,7 @@ namespace InfoTrack.Dominio.Models
         public int IdTramite { get; set; }
         public virtual TramiteDTO? Tramite { get; set; }
 
-        public int IdUsuario { get; set; }
-        public virtual UsuarioDTO? Usuario { get; set; }
+        //public int IdUsuario { get; set; }
+        //public virtual UsuarioDTO? Usuario { get; set; }
     }
 }

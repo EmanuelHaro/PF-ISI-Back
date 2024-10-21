@@ -16,11 +16,11 @@ namespace InfoTrack.Server.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AgregarTurno(double legajo, int tipoDeTramite)
+        public async Task<IActionResult> AgregarTurno(double legajo, int tramite)
         {
             try
             {
-                var respuesta = await _turnoServicio.AgregarTurno(legajo, tipoDeTramite);
+                var respuesta = await _turnoServicio.AgregarTurno(legajo, tramite);
                 return Ok(respuesta);
             }
             catch (Exception ex)
@@ -29,7 +29,7 @@ namespace InfoTrack.Server.Controllers
             }
         }
 
-        [HttpGet]
+        [HttpGet("ObtenerTurnos")]
         public async Task<IActionResult> ObtenerTurnos()
         {
             try
@@ -44,19 +44,66 @@ namespace InfoTrack.Server.Controllers
         }
 
         [HttpPut("{numTurno}/{estadoTurno}/atender")]
-        public async Task<IActionResult> AtenderTurno(string numTurno,string estadoTurno)
+        public async Task<IActionResult> AtenderTurno(string numTurno,int estadoTurno)
         {
             await _turnoServicio.CambiarEstadoDeTurno(numTurno,estadoTurno);
             return Ok();
         }
 
-        //[HttpPut("{numTurno}/{estadoTurno}/atender")]
-        //public async Task<IActionResult> CancelarTurno(string numTurno, string estadoTurno)
-        //{
-        //    await _turnoServicio.CambiarEstadoDeTurno(numTurno, estadoTurno);
-        //    return Ok();
-        //}
+        [HttpGet("ObtenerTurnoByID")]
+        public async Task<IActionResult> ObtenerTurnoById(string nombre)
+        {
+            try
+            {
+                var respuesta = await _turnoServicio.ObtenerTurnoById(nombre);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
+        [HttpGet("ObtenerTurnosPendientes")]
+        public async Task<IActionResult> ObtenerTurnosPendientes()
+        {
+            try
+            {
+                var respuesta = await _turnoServicio.ObtenerTurnosPendientesAsync();
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
+        [HttpGet("ObtenerProximoTurno")]
+        public async Task<IActionResult> ObtenerProximoTurno()
+        {
+            try
+            {
+                var respuesta = await _turnoServicio.ObtenerProximoTurnoAsync();
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("ObtenerCantidadDePersonasAdelante")]
+        public async Task<IActionResult> CantidadPersonasAdelante(string numeroTurno)
+        {
+            try
+            {
+                var respuesta = await _turnoServicio.CantidadPersonasAdelanteAsync(numeroTurno);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
     }
 }

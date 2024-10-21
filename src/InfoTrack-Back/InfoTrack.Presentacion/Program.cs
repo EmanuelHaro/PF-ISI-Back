@@ -1,10 +1,14 @@
 using InfoTrack.Dominio.Models;
 using Microsoft.EntityFrameworkCore;
 using InfoTrack.Utilities;
-using InfoTrack.Services.Contrato;
-using InfoTrack.Services.Servicio;
+
 using InfoTrack.Infraestructura.Contrato;
 using InfoTrack.Infraestructura.Servicio;
+using InfoTrack.Aplicacion.Contrato;
+using InfoTrack.Aplicacion.Servicio;
+
+using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
+using InfoTrack.Services.Servicio;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +20,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 
-
+builder.Services.AddScoped<ITramiteServicio, TramiteServicio>();
 builder.Services.AddScoped<IEstadoTurnoServicio, EstadoTurnoServicio>();
 builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddScoped<ITurnoServicio, TurnoServicio>();

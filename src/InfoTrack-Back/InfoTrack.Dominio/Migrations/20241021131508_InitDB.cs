@@ -43,8 +43,8 @@ namespace InfoTrack.Dominio.Migrations
                 {
                     IdUsuario = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    User = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Password = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Username = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Contraseña = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,13 +57,13 @@ namespace InfoTrack.Dominio.Migrations
                 {
                     IdTurno = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
+                    NombreTurno = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Legajo = table.Column<double>(type: "float", nullable: false),
                     FechaTurno = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    HoraEstimadaAtencion = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    HoraDePedido = table.Column<DateTime>(type: "datetime2", nullable: false),
                     HoraRealAtencion = table.Column<DateTime>(type: "datetime2", nullable: false),
                     IdEstadoTurno = table.Column<int>(type: "int", nullable: false),
-                    IdTramite = table.Column<int>(type: "int", nullable: false),
-                    IdUsuario = table.Column<int>(type: "int", nullable: false)
+                    IdTramite = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -79,12 +79,6 @@ namespace InfoTrack.Dominio.Migrations
                         column: x => x.IdTramite,
                         principalTable: "Tramite",
                         principalColumn: "IdTramite",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Turno_Usuario_IdUsuario",
-                        column: x => x.IdUsuario,
-                        principalTable: "Usuario",
-                        principalColumn: "IdUsuario",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -147,11 +141,6 @@ namespace InfoTrack.Dominio.Migrations
                 name: "IX_Turno_IdTramite",
                 table: "Turno",
                 column: "IdTramite");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Turno_IdUsuario",
-                table: "Turno",
-                column: "IdUsuario");
         }
 
         /// <inheritdoc />
@@ -164,6 +153,9 @@ namespace InfoTrack.Dominio.Migrations
                 name: "Notificacion");
 
             migrationBuilder.DropTable(
+                name: "Usuario");
+
+            migrationBuilder.DropTable(
                 name: "Turno");
 
             migrationBuilder.DropTable(
@@ -171,9 +163,6 @@ namespace InfoTrack.Dominio.Migrations
 
             migrationBuilder.DropTable(
                 name: "Tramite");
-
-            migrationBuilder.DropTable(
-                name: "Usuario");
         }
     }
 }

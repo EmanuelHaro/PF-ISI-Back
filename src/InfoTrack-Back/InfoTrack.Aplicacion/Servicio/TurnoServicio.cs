@@ -28,13 +28,15 @@ namespace InfoTrack.Services.Servicio
 
         public async Task<bool> AgregarTurno(double legajo,int tipoDeTramite)
         {
+
             var nuevoTurno = new Turno
             {
                 NombreTurno = GenerarNumeroTurno(), // Generas el número según reglas
                 Legajo = legajo,
-                IdTramite = tipoDeTramite,
+                IdTramite = 1, //TODO
                 HoraDePedido = DateTime.Now,
-                IdEstadoTurno = 2, // Pendiente
+                IdEstadoTurno = 2, // TODO
+                FechaTurno = DateTime.Now
             };
 
             var respModelo = await _modeloRepositorio.Crear(_mapper.Map<TurnoDTO>(nuevoTurno));
@@ -45,7 +47,7 @@ namespace InfoTrack.Services.Servicio
             return respModelo;
         }
 
-        public async Task<bool> CambiarEstadoDeTurno(string nombre, string estadoTurno) //usamos id del turno o nombre como "Atendido"?
+        public async Task<bool> CambiarEstadoDeTurno(string nombre, int estadoTurno) //usamos id del turno o nombre como "Atendido"?
         {
             try
             {
@@ -54,10 +56,13 @@ namespace InfoTrack.Services.Servicio
                 if (dbTurno == null)
                     throw new TaskCanceledException("No se encontro al turno");
 
-                //if (dbTurno.EstadoTurno.Descripcion != null) //TODO: como controlar el estado del turno?
-                //{
-                //    dbTurno.EstadoTurno.Descripcion = dbTurno.EstadoTurno.IdEstadoTurno.ToString();
-                //}
+                dbTurno.IdEstadoTurno = estadoTurno; //el id dice si es cancelado o atendido
+
+                if(estadoTurno!=2) //si no es atendido, no se pone la hora de atencion (TODO: hacer con enum)
+                {
+                    dbTurno.HoraRealAtencion = DateTime.Now;
+                }
+                
 
                 var respuesta = await _modeloRepositorio.Modificar(dbTurno);
 
@@ -76,12 +81,25 @@ namespace InfoTrack.Services.Servicio
         {
             try
             {
+                
                 var dbTurno = await _modeloRepositorio.Obtener(c => c.NombreTurno == nombre).FirstOrDefaultAsync();
+
 
                 if (dbTurno == null)
                 {
                     throw new TaskCanceledException("No se encontraron resultados");
                 }
+
+
+                var dbEstadoTurno = await _turnoRepository.ObtenerNombreEstadoTurno(dbTurno.IdEstadoTurno);
+                var dbTramite = await _turnoRepository.ObtenerNombreTramite(dbTurno.IdTramite);
+
+                if(dbEstadoTurno != null && dbTramite!=null)
+                {
+                    dbTurno.EstadoTurno = dbEstadoTurno;
+                    dbTurno.Tramite = dbTramite;
+                }
+
 
                 var turno = _mapper.Map<Turno>(dbTurno);
 
@@ -99,13 +117,26 @@ namespace InfoTrack.Services.Servicio
             try
             {
                 var dbTurno = await _modeloRepositorio.Obtener().ToListAsync();
-
                 if (dbTurno == null)
                 {
                     throw new TaskCanceledException("No se encontraron resultados");
                 }
 
-                var ListaTurno = _mapper.Map<List<Turno>>(dbTurno);
+                List<TurnoDTO> listaTurnos = new List<TurnoDTO>();
+                foreach ( var turno in dbTurno)
+                {
+                    var dbEstadoTurno = await _turnoRepository.ObtenerNombreEstadoTurno(turno.IdEstadoTurno);
+                    var dbTramite = await _turnoRepository.ObtenerNombreTramite(turno.IdTramite);
+
+                    if (dbEstadoTurno != null && dbTramite != null)
+                    {
+                        turno.EstadoTurno = dbEstadoTurno;
+                        turno.Tramite = dbTramite;
+                    }
+                    listaTurnos.Add(turno);
+                }
+
+                var ListaTurno = _mapper.Map<List<Turno>>(listaTurnos);
 
                 return ListaTurno;
 
@@ -124,6 +155,20 @@ namespace InfoTrack.Services.Servicio
 
                 if (response != null)
                 {
+                    List<TurnoDTO> listaTurnos = new List<TurnoDTO>();
+                    foreach (var turno in response)
+                    {
+                        var dbEstadoTurno = await _turnoRepository.ObtenerNombreEstadoTurno(turno.IdEstadoTurno);
+                        var dbTramite = await _turnoRepository.ObtenerNombreTramite(turno.IdTramite);
+
+                        if (dbEstadoTurno != null && dbTramite != null)
+                        {
+                            turno.EstadoTurno = dbEstadoTurno;
+                            turno.Tramite = dbTramite;
+                        }
+                        listaTurnos.Add(turno);
+                    }
+
                     return _mapper.Map<List<Turno>>(response);
                 }
                 return null;
@@ -144,6 +189,16 @@ namespace InfoTrack.Services.Servicio
             var response = await _turnoRepository.ObtenerProximoTurnoAsync();
             if (response != null)
                 {
+
+                var dbEstadoTurno = await _turnoRepository.ObtenerNombreEstadoTurno(response.IdEstadoTurno);
+                var dbTramite = await _turnoRepository.ObtenerNombreTramite(response.IdTramite);
+
+                if (dbEstadoTurno != null && dbTramite != null)
+                {
+                    response.EstadoTurno = dbEstadoTurno;
+                    response.Tramite = dbTramite;
+                }
+
                 return _mapper.Map<Turno>(response);
             }
             return null;
@@ -151,22 +206,7 @@ namespace InfoTrack.Services.Servicio
             
         }
 
-        public async Task ActualizarEstadoTurnoAsync(int turnoId, string nuevoEstado)
-        {
-            try
-            {
-                //    var response = await _turnoRepository.ActualizarEstadoTurnoAsync(turnoId, nuevoEstado);
-                //if (response != null)
-                //    {
-                //        return ;
-                //    }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-            
-        }
+
 
         private string GenerarNumeroTurno()
         {

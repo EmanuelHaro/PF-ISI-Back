@@ -23,9 +23,7 @@ namespace InfoTrack.Infraestructura.Servicio
             try
             {
                 return await _dbContext.Turnos
-                .Include(t => t.IdEstadoTurno)
-                .Include(t => t.IdTramite)
-                .Where(t => t.EstadoTurno.Descripcion == "Pendiente")
+                .Where(t => t.IdEstadoTurno == 1)
                 .OrderBy(t => t.HoraDePedido)
                 .FirstOrDefaultAsync();
             }
@@ -40,9 +38,7 @@ namespace InfoTrack.Infraestructura.Servicio
         public async Task<List<TurnoDTO>> ObtenerTurnosPendientesAsync()
         {
             return await _dbContext.Turnos
-                .Include(t => t.EstadoTurno)
-                .Include(t => t.Tramite)
-                .Where(t => t.EstadoTurno.Descripcion == "Pendiente")
+                .Where(t => t.IdEstadoTurno == 1)
                 .ToListAsync();
         }
 
@@ -51,25 +47,10 @@ namespace InfoTrack.Infraestructura.Servicio
         {
             var turno = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.NombreTurno == numeroTurno);
             return await _dbContext.Turnos
-                .Where(t => t.EstadoTurno.Descripcion == "Pendiente" && t.HoraDePedido < turno.HoraDePedido)
+                .Where(t => t.IdEstadoTurno == 1 && t.HoraDePedido < turno.HoraDePedido)
                 .CountAsync();
         }
 
-        // Actualizar el estado de un turno
-        public async Task ActualizarEstadoTurnoAsync(string nombreTurno, int nuevoEstado)
-        {
-            var turno = await _dbContext.Turnos.FirstOrDefaultAsync(c => c.NombreTurno == nombreTurno);
-            if (turno != null)
-            {
-                var estado = await _dbContext.EstadoTurnos.FirstOrDefaultAsync(e => e.IdEstadoTurno == nuevoEstado);
-                if (estado != null)
-                {
-                    turno.IdEstadoTurno = estado.IdEstadoTurno;
-                    turno.HoraRealAtencion = estado.Descripcion == "En Atencion" ? DateTime.Now : turno.HoraRealAtencion;
-                    await _dbContext.SaveChangesAsync();
-                }
-            }
-        }
 
         // Crear un nuevo turno
         public async Task CrearTurnoAsync(TurnoDTO turno)
@@ -78,6 +59,15 @@ namespace InfoTrack.Infraestructura.Servicio
             await _dbContext.SaveChangesAsync();
         }
 
+        public Task<TramiteDTO> ObtenerNombreTramite(int id)
+        {
+            return _dbContext.Tramites.FirstOrDefaultAsync(c => c.IdTramite == id);
+        }
+
+        public Task<EstadoTurnoDTO> ObtenerNombreEstadoTurno(int id)
+        {
+            return _dbContext.EstadoTurnos.FirstOrDefaultAsync(c => c.IdEstadoTurno == id);
+        }
     }
 }
 
