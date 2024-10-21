@@ -10,7 +10,6 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-
 builder.Services.AddDbContext<DBInfotrackContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("InfoTrackConnection")));
 
