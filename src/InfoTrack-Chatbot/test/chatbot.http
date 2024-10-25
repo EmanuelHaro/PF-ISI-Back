@@ -1,0 +1,65 @@
+####################################################
+# Servidor
+####################################################
+
+# GET Ping para verificar que el servidor está corriendo
+GET http://192.168.1.14:8080/api/v1/ping/
+
+
+####################################################
+# CRUD de FAQs
+####################################################
+
+# GET All FAQs
+GET http://192.168.1.14:8080/api/v1/faq/
+
+# GET FAQ by ID
+GET http://192.168.1.14:8080/api/v1/faq/1
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Como realizar el trámite 531?",
+  "respuesta": "Para este trámite se debe presentar la sig. documentación: DNI y Solicitud de 531."
+}
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Como cambiarme de comisión?",
+  "respuesta": "Para cambiarte de comisión debes presentar la sig. documentación: DNI y Solicitud de cambio de comisión."
+}
+
+# UPDATE FAQ
+PUT http://192.168.1.14:8080/api/v1/faq/1
+
+{
+  "pregunta": "¿Como realizar el trámite 531?",
+  "respuesta": "Para este trámite se debe presentar la sig. documentación: DNI y Solicitud de 531. Además, se debe abonar un arancel de $100."
+}
+
+# DELETE FAQ
+DELETE http://192.168.1.14:8080/api/v1/faq/1
+
+
+####################################################
+# Chatbot
+####################################################
+
+POST http://192.168.1.14:8080/api/v1/chatbot/
+
+{
+  "historial": [
+    {
+      "autor": "user",
+      "contenido": "Hola soy Federico."
+    },
+    {
+      "autor": "bot",
+      "contenido": "Hola, soy un chat conversacional!"
+    }
+  ],
+  "mensaje": "Hola como me llamo?"
+}
