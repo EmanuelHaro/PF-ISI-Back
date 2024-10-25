@@ -1,0 +1,42 @@
+{
+  "pregunta": "¿Como realizar el trámite 531?",
+  "respuesta": "Para este trámite se debe presentar la sig. documentación: DNI y Solicitud de 531."
+}
+
+
+{
+  "historial": [
+    {
+      "autor": "user",
+      "contenido": "Hola soy Matías."
+    },
+    {
+      "autor": "ai",
+      "contenido": "Hola Matias, soy un chat conversacional!"
+    }
+  ],
+  "mensaje": "Hola como me llamo?"
+}
+
+
+{
+  "historial": [
+    {
+      "autor": "user",
+      "contenido": "Hola soy Matías."
+    },
+    {
+      "autor": "ai",
+      "contenido": "Hola, soy un chat conversacional!"
+    },
+    {
+      "autor": "user",
+      "contenido": "Hola como me llamo?"
+    },
+    {
+      "autor": "ai",
+      "contenido": "Te llamas Matias"
+    }
+  ],
+  "mensaje": "¿Como realizar el trámite 531?"
+}
