@@ -1,10 +1,10 @@
-from typing import List, Optional
+from typing import List
 from pydantic import BaseModel
 
 # Cada mensaje tiene dos campos: el autor y el contenido
 class Message(BaseModel):
-    sender: str  # Puede ser 'user' o 'bot'
-    content: str
+    autor: str  # Puede ser 'user' o 'bot'
+    contenido: str
 
 # La solicitud incluirá el historial de la conversación y el nuevo mensaje
 class ChatRequest(BaseModel):
