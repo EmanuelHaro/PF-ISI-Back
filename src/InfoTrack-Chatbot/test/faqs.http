@@ -1,0 +1,139 @@
+####################################################
+# Servidor
+####################################################
+
+# GET Ping para verificar que el servidor está corriendo
+GET http://192.168.1.14:8080/api/v1/ping/
+
+####################################################
+# CRUD de FAQs
+####################################################
+
+# GET All FAQs
+GET http://192.168.1.14:8080/api/v1/faq/
+
+###
+
+# GET FAQ by ID
+GET http://192.168.1.14:8080/api/v1/faq/2
+
+####################################################
+# CREATE
+####################################################
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Como realizar el trámite 531?",
+  "respuesta": "Para este trámite se debe presentar la sig. documentación: DNI y Solicitud de 531."
+}
+
+###
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Como cambiarme de comisión?",
+  "respuesta": "Para cambiarte de comisión debes presentar la sig. documentación: DNI y Solicitud de cambio de comisión."
+}
+
+###
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Cuál es el horario de atención?",
+  "respuesta": "El horario de atención es de lunes a viernes de 9:00 a 18:00."
+}
+
+###
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Dónde puedo consultar el estado de mi trámite?",
+  "respuesta": "Puedes consultar el estado de tu trámite en la sección 'Mis Trámites' del portal web."
+}
+
+###
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Qué documentos necesito para inscribirme?",
+  "respuesta": "Para inscribirte necesitas presentar tu DNI, certificado de estudios y comprobante de pago."
+}
+
+### 
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Cómo puedo recuperar mi contraseña?",
+  "respuesta": "Para recuperar tu contraseña, haz clic en 'Olvidé mi contraseña' en la página de inicio de sesión y sigue las instrucciones."
+}
+
+### 
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Dónde puedo encontrar el calendario académico?",
+  "respuesta": "El calendario académico está disponible en la sección 'Calendario' del portal web."
+}
+
+### 
+
+# Create FAQ
+POST http://192.168.1.14:8080/api/v1/faq/
+
+{
+  "pregunta": "¿Cómo solicito un certificado de alumno regular?",
+  "respuesta": "Para solicitar un certificado de alumno regular, debes ingresar al portal web y completar el formulario de solicitud."
+}
+
+####################################################
+# UPDATE
+####################################################
+
+# UPDATE FAQ
+PUT http://192.168.1.14:8080/api/v1/faq/1
+
+{
+  "pregunta": "¿Como realizar el trámite 531?",
+  "respuesta": "Para este trámite se debe presentar la sig. documentación: DNI y Solicitud de 531. Además, se debe abonar un arancel de $100."
+}
+
+###
+
+# UPDATE FAQ
+PUT http://192.168.1.14:8080/api/v1/faq/2
+
+{
+  "pregunta": "¿Como realizar el trámite de cambio de comisión?",
+  "respuesta": "Para este trámite se debe ingresar al sysacad y seguir las instrucciones."
+}
+
+###
+
+# UPDATE FAQ
+PUT http://192.168.1.14:8080/api/v1/faq/6
+
+{
+  "pregunta": "¿Dónde puedo encontrar el calendario académico?",
+  "respuesta": "El calendario académico está disponible en la sección 'Calendario' del portal web. Aquí puedes consultar las fechas de inscripción, exámenes y recesos."
+}
+
+####################################################
+# DELETE
+####################################################
+
+# DELETE FAQ
+DELETE http://192.168.1.14:8080/api/v1/faq/7
