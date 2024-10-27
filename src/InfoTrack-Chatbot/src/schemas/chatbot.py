@@ -1,5 +1,6 @@
 from typing import List
 from pydantic import BaseModel
+from typing import Optional
 
 # Cada mensaje tiene dos campos: el autor y el contenido
 class Message(BaseModel):
@@ -16,3 +17,7 @@ class ChatResponse(BaseModel):
     mensaje_recibido: str
     respuesta_bot: str
     # full_history: List[Message]  # El historial actualizado (incluye el nuevo mensaje y la respuesta del bot)
+
+
+class QueryRequest(BaseModel):
+    metadata_filter: Optional[dict] = None

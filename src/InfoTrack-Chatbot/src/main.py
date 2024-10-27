@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Depends, APIRouter
+
 from models.faq import FAQ  # Importar el modelo FAQ
 from config.database import engine
 from routes.faq import faq

@@ -1,0 +1,34 @@
+
+####################################################
+# Chatbot
+####################################################
+
+POST http://192.168.1.14:8080/api/v1/chatbot/
+
+{
+  "historial": [
+    {
+      "autor": "user",
+      "contenido": "Hola soy Federico."
+    },
+    {
+      "autor": "bot",
+      "contenido": "Hola, soy un chat conversacional!"
+    }
+  ],
+  "mensaje": "Hola quiero saber sobre las fechas de examenes"
+}
+
+###
+
+POST http://192.168.1.14:8080/api/v1/chatbot/query/?query=Hello, I want to know about exam dates&retrieve_quantity=3
+
+{
+  "metadata_filter": {
+    "type": "faq"
+  }
+}
+
+###
+
+GET http://192.168.1.14:8080/api/v1/chatbot/document/6
