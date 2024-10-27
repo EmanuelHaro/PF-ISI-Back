@@ -17,10 +17,14 @@ async def chat_with_bot(request: ChatRequest):
     el historial de la conversación y el mensaje actual del usuario.
     """
 
+    print("Mensaje recibido: " + request.mensaje)
+
     try:
         respuesta_bot = chatbot_service.send_message(request.mensaje)
     except Exception as e: # pylint: disable=broad-except
         raise HTTPException(status_code=500, detail="Error al generar la respuesta del bot.") from e
+
+    print("Respuesta del bot: " + respuesta_bot)
 
     return {
         "mensaje_recibido": request.mensaje,
@@ -35,12 +39,16 @@ async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: Q
     print("Query: " + query)
     print("Retrieve quantity: " + str(retrieve_quantity))
     print("Metadata filter: " + str(filter_metadata.metadata_filter))
-    return query_vector_db(query, retrieve_quantity, filter_metadata.metadata_filter)
 
-@chatbot.get("/chatbot/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
+    results = query_vector_db(query, retrieve_quantity, filter_metadata.metadata_filter)
+
+    for res in results:
+        print(res)
+    return results
+
+@chatbot.get("/chatbot/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
 async def get_document_by_id(document_id: str) -> list[dict]:
     """
     Consulta un documento por ID en la base de datos.
     """
     return get_faqs_by_id_from_db(document_id)
-
