@@ -5,27 +5,38 @@ from starlette.status import HTTP_404_NOT_FOUND, HTTP_204_NO_CONTENT
 
 from schemas.faq import FAQCreate, FAQResponse  # Importar los esquemas de Pydantic
 from config.database import get_db, Session
+from config.chroma_db import add_faq_to_db, delete_faq_from_db, update_faq_in_db
 from models.faq import FAQ
 
 faq = APIRouter()
 
 # Crear FAQ
 @faq.post("/faq/", response_model=FAQResponse, tags=["FAQ"])
-def create_faq(faq: FAQCreate, db: Session = Depends(get_db)):
+async def create_faq(faq: FAQCreate, db: Session = Depends(get_db)):
     db_faq = FAQ(pregunta=faq.pregunta, respuesta=faq.respuesta)
-    db.add(db_faq)
-    db.commit()
-    db.refresh(db_faq)
+
+    try:
+        db.add(db_faq)
+        db.commit()
+        db.refresh(db_faq)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error saving FAQ in SQL database") from e
+
+    try:
+        await add_faq_to_db(db_faq)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error saving FAQ in vector database") from e
+
     return db_faq
 
 # Obtener todos los FAQs
 @faq.get("/faq/", response_model=list[FAQResponse], tags=["FAQ"])
-def get_faqs(db: Session = Depends(get_db)):
+async def get_faqs(db: Session = Depends(get_db)):
     return db.query(FAQ).all()
 
 # Obtener FAQ por ID
 @faq.get("/faq/{faq_id}/", response_model=FAQResponse, tags=["FAQ"])
-def get_faq(faq_id: int, db: Session = Depends(get_db)):
+async def get_faq(faq_id: int, db: Session = Depends(get_db)):
     db_faq = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
     if not db_faq:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="FAQ not found")
@@ -33,24 +44,45 @@ def get_faq(faq_id: int, db: Session = Depends(get_db)):
 
 # Modificar FAQ
 @faq.put("/faq/{faq_id}/", response_model=FAQResponse, tags=["FAQ"])
-def update_faq(faq_id: int, faq: FAQCreate, db: Session = Depends(get_db)):
-    db_faq = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
-    if not db_faq:
+async def update_faq(faq_id: int, faq: FAQCreate, db: Session = Depends(get_db)):
+    db_faq_existent = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
+    if not db_faq_existent:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail=f"FAQ with ID {faq_id} not found")
-    db_faq.pregunta = faq.pregunta
-    db_faq.respuesta = faq.respuesta
-    db_faq.ultima_modificacion = datetime.datetime.now(datetime.timezone.utc)
+
+    try:
+        db_faq = db_faq_existent
+        db_faq.pregunta = faq.pregunta
+        db_faq.respuesta = faq.respuesta
+        db_faq.ultima_modificacion = datetime.datetime.now(datetime.timezone.utc)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error updating FAQ in SQL database") from e
+
+    try:
+        update_faq_in_db(db_faq)
+    except Exception as e:
+        print(e)
+        raise HTTPException(status_code=500, detail="Error updating FAQ in vector database") from e
+
     db.commit()
     db.refresh(db_faq)
-
     return db_faq
 
 # Eliminar FAQ
 @faq.delete("/faq/{faq_id}/", status_code=HTTP_204_NO_CONTENT, tags=["FAQ"])
-def delete_faq(faq_id: int, db: Session = Depends(get_db)):
+async def delete_faq(faq_id: int, db: Session = Depends(get_db)):
     db_faq = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
     if not db_faq:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="FAQ not found")
-    db.delete(db_faq)
+
+    try:
+        db.delete(db_faq)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error deleting FAQ from SQL database") from e
+
+    try:
+        await delete_faq_from_db(faq_id)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Error deleting FAQ from vector database") from e
+
     db.commit()
     return {"message": "FAQ deleted"}
