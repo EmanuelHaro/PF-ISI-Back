@@ -8,10 +8,10 @@ from config.database import get_db, Session
 from config.chroma_db import add_faq_to_db, delete_faq_from_db, update_faq_in_db
 from models.faq import FAQ
 
-faq = APIRouter()
+faq_router = APIRouter()
 
 # Crear FAQ
-@faq.post("/faq/", response_model=FAQResponse, tags=["FAQ"])
+@faq_router.post("/faq/", response_model=FAQResponse, tags=["FAQ"])
 async def create_faq(faq: FAQCreate, db: Session = Depends(get_db)):
     db_faq = FAQ(pregunta=faq.pregunta, respuesta=faq.respuesta)
 
@@ -30,12 +30,12 @@ async def create_faq(faq: FAQCreate, db: Session = Depends(get_db)):
     return db_faq
 
 # Obtener todos los FAQs
-@faq.get("/faq/", response_model=list[FAQResponse], tags=["FAQ"])
+@faq_router.get("/faq/", response_model=list[FAQResponse], tags=["FAQ"])
 async def get_faqs(db: Session = Depends(get_db)):
     return db.query(FAQ).all()
 
 # Obtener FAQ por ID
-@faq.get("/faq/{faq_id}/", response_model=FAQResponse, tags=["FAQ"])
+@faq_router.get("/faq/{faq_id}/", response_model=FAQResponse, tags=["FAQ"])
 async def get_faq(faq_id: int, db: Session = Depends(get_db)):
     db_faq = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
     if not db_faq:
@@ -43,7 +43,7 @@ async def get_faq(faq_id: int, db: Session = Depends(get_db)):
     return db_faq
 
 # Modificar FAQ
-@faq.put("/faq/{faq_id}/", response_model=FAQResponse, tags=["FAQ"])
+@faq_router.put("/faq/{faq_id}/", response_model=FAQResponse, tags=["FAQ"])
 async def update_faq(faq_id: int, faq: FAQCreate, db: Session = Depends(get_db)):
     db_faq_existent = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
     if not db_faq_existent:
@@ -68,7 +68,7 @@ async def update_faq(faq_id: int, faq: FAQCreate, db: Session = Depends(get_db))
     return db_faq
 
 # Eliminar FAQ
-@faq.delete("/faq/{faq_id}/", status_code=HTTP_204_NO_CONTENT, tags=["FAQ"])
+@faq_router.delete("/faq/{faq_id}/", status_code=HTTP_204_NO_CONTENT, tags=["FAQ"])
 async def delete_faq(faq_id: int, db: Session = Depends(get_db)):
     db_faq = db.query(FAQ).filter(FAQ.id_faq == faq_id).first()
     if not db_faq:

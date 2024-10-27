@@ -5,12 +5,12 @@ from services.ChatbotService import ChatbotService
 
 from config.chroma_db import query_vector_db, get_faqs_by_id_from_db
 
-chatbot = APIRouter()
+chatbot_router = APIRouter()
 
 chatbot_service = ChatbotService()
 
 # Ruta para interactuar con el chatbot
-@chatbot.post("/chatbot/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
+@chatbot_router.post("/chatbot/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
 async def chat_with_bot(request: ChatRequest):
     """
     Esta ruta maneja la interacción con el chatbot. El frontend puede enviar
@@ -31,7 +31,7 @@ async def chat_with_bot(request: ChatRequest):
         "respuesta_bot": respuesta_bot
     }
 
-@chatbot.post("/chatbot/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
+@chatbot_router.post("/chatbot/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
 async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: QueryRequest = None) -> list[dict]:
     """
     Realiza una consulta en la base de datos de vectores.
@@ -46,7 +46,7 @@ async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: Q
         print(res)
     return results
 
-@chatbot.get("/chatbot/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
+@chatbot_router.get("/chatbot/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
 async def get_document_by_id(document_id: str) -> list[dict]:
     """
     Consulta un documento por ID en la base de datos.

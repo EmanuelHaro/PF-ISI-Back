@@ -2,8 +2,8 @@ from fastapi import FastAPI, HTTPException, Depends, APIRouter
 
 from models.faq import FAQ  # Importar el modelo FAQ
 from config.database import engine
-from routes.faq import faq
-from routes.chatbot import chatbot
+from routes.faq import faq_router
+from routes.chatbot import chatbot_router
 
 # Crear la tabla en la base de datos
 FAQ.metadata.create_all(bind=engine)
@@ -16,8 +16,8 @@ app = FastAPI(root_path="/api/v1",
                   {"name": "FAQ", "description": "Operaciones relacionadas con las preguntas frecuentes"}
               ])
 
-app.include_router(faq)
-app.include_router(chatbot)
+app.include_router(faq_router)
+app.include_router(chatbot_router)
 
 # Obtener ping
 @app.get("/ping/", description="Verificar que la API está en línea")
