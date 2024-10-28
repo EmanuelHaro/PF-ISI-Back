@@ -2,10 +2,9 @@ from time import time
 from typing import List
 
 from langchain_core.prompts import PromptTemplate, ChatPromptTemplate#, MessagesPlaceholder
+from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama.llms import OllamaLLM
 from langchain_community.chat_message_histories import ChatMessageHistory
-from langchain.retrievers.multi_query import MultiQueryRetriever
-from langchain_core.output_parsers import StrOutputParser
 
 from schemas.chatbot import Message
 from config.chroma_db import query_vector_db
@@ -22,7 +21,7 @@ class ChatbotService:
             input_variables=["question"]
         )
 
-        self.model = OllamaLLM(model=model_name, temperature=0.82)
+        self.model = OllamaLLM(model=model_name, temperature=0.82, keep_alive="10m")
         self.chat_history = ChatMessageHistory()
 
     def create_chat_history(self, historial: List[Message]) -> ChatMessageHistory:
@@ -41,16 +40,20 @@ class ChatbotService:
         """
 
         # Steb 1: Get the context with the translated query
+        print("Iniciando traducción...")
         start_time = time()
-        mensaje_traducido = translation_service.translate_message(mensaje_usuario)
+        # mensaje_traducido = translation_service.translate_message(mensaje_usuario)
+        mensaje_traducido = mensaje_usuario
         translation_time = time()
+        print(f"Mensaje traducido: {mensaje_traducido}")
 
         # Step 2: Retrieve the context using the translated query
-        retrieved_t_context = query_vector_db(mensaje_traducido, retrieve_quantity=4, metadata_filter={'type': 'faq'})
+        print("Recuperando contexto...")
+        retrieved_t_context = query_vector_db(mensaje_traducido, retrieve_quantity=3, metadata_filter={'type': 'faq'})
         context_retrieval_time = time()
 
-        for context in retrieved_t_context:
-            print(f"Retrieved context by translated query: {context}")
+        for i, context in enumerate(retrieved_t_context):
+            print(f"Documento {i + 1}: {context}")
 
         # Step 3a: Prepare the prompt data for the model
         prompt_data = {
@@ -62,8 +65,10 @@ class ChatbotService:
         prompt_with_data = self.qa_prompt.invoke(prompt_data)
 
         # Step 4: Run the model with the constructed prompt
+        print("Iniciando inferencia...")
         model_output = self.model.invoke(prompt_with_data)
         model_time = time()
+        print("Inferencia completada: " + model_output)
 
         # Step 5: Parse the output of the model
         response = StrOutputParser().invoke(model_output)

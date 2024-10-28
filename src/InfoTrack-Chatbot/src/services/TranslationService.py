@@ -1,16 +1,14 @@
 from time import time
-from typing import List
 
 from langchain_core.prompts import PromptTemplate#, MessagesPlaceholder
-from langchain_ollama.llms import OllamaLLM
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.runnables import RunnablePassthrough
+from langchain_ollama.llms import OllamaLLM
 
 TRANSLATION_TEMPLATE = """Translate the following message into English: {message}"""
 
 class TranslationService:
     def __init__(self, model_name: str = "thinkverse/towerinstruct"):
-        self.model = OllamaLLM(model=model_name, temperature=0.7)
+        self.model = OllamaLLM(model=model_name, temperature=0.7, keep_alive="10m")
         self.prompt = PromptTemplate(
             template=TRANSLATION_TEMPLATE,
             input_variables=["message"]

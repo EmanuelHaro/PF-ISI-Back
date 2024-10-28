@@ -16,7 +16,7 @@ POST http://192.168.1.14:8080/api/v1/chatbot/
       "contenido": "Hola, soy un chat conversacional!"
     }
   ],
-  "mensaje": "Hola quiero saber sobre las fechas de examenes"
+  "mensaje": "Hola que hago si me olvide la contraseña? Eres inteliegente? Tengo un amigo que tiene problemas para sus examenes"
 }
 
 ###
@@ -31,4 +31,4 @@ POST http://192.168.1.14:8080/api/v1/chatbot/query/?query=Hello, I want to know 
 
 ###
 
-GET http://192.168.1.14:8080/api/v1/chatbot/document/6
+GET http://192.168.1.14:8080/api/v1/chatbot/document/8

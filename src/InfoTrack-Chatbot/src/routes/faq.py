@@ -58,7 +58,7 @@ async def update_faq(faq_id: int, faq: FAQCreate, db: Session = Depends(get_db))
         raise HTTPException(status_code=500, detail="Error updating FAQ in SQL database") from e
 
     try:
-        update_faq_in_db(db_faq)
+        await update_faq_in_db(db_faq)
     except Exception as e:
         print(e)
         raise HTTPException(status_code=500, detail="Error updating FAQ in vector database") from e

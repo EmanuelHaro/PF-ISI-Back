@@ -84,11 +84,12 @@ def query_vector_db(query: str, retrieve_quantity: int = None, metadata_filter: 
     return faqs_list
 
 async def add_faq_to_db(faq: FAQ):
+    print("Agregando FAQ a la base de datos de vectores.")
     # Formatear FAQ para agregarlo a la base de datos de vectores
     faq_text = f"Pregunta: {faq.pregunta} Respuesta: {faq.respuesta}"
 
     # Actualizar la base de datos de vectores
-    VECTOR_DB.aadd_texts(
+    await VECTOR_DB.aadd_texts(
         texts=[faq_text],
         ids=[f"{faq.id_faq}"],
         metadatas=[
@@ -101,12 +102,15 @@ async def add_faq_to_db(faq: FAQ):
         ]
     )
 
-def update_faq_in_db(faq: FAQ):
+    print("FAQ agregado a la base de datos de vectores.")
+
+async def update_faq_in_db(faq: FAQ):
+    print("Actualizando FAQ en la base de datos de vectores.")
     # Formatear FAQ para agregarlo a la base de datos de vectores
     faq_text = f"Pregunta: {faq.pregunta} Respuesta: {faq.respuesta}"
 
     # Actualizar la base de datos de vectores
-    VECTOR_DB.update_document(
+    result = VECTOR_DB.update_document(
         document_id=f"{faq.id_faq}",
         document=Document(
             page_content=faq_text,
@@ -119,6 +123,11 @@ def update_faq_in_db(faq: FAQ):
         )
     )
 
+    if result is None:
+        print("FAQ no encontrado en la base de datos de vectores.")
+        await add_faq_to_db(faq)
+
 async def delete_faq_from_db(faq_id: int):
     # Actualizar la base de datos de vectores
     VECTOR_DB.adelete(f"{faq_id}")
+    print("FAQ eliminado de la base de datos de vectores.")
