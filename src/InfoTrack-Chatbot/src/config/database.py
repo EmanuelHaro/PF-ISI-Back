@@ -1,14 +1,20 @@
+import os
+
 import sqlalchemy
 # from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlmodel import SQLModel, create_engine
+from dotenv import load_dotenv
 
-# Configuración de la base de datos
-DB_DRIVER = "mssql+pyodbc"
-SERVER = r'THORS\SQLEXPRESS'
-DB_USERNAME = 'Admin'
-DB_PASSWORD = 'oddieadmin'
-DATABASE = "KnowledgeBaseDB"
+# Load environment variables from .env file
+load_dotenv()
+
+# Configuracion de la base de datos
+DB_DRIVER = os.getenv("DB_DRIVER", "mssql+pyodbc")
+SERVER = os.getenv("DB_SERVER", r'THORS\SQLEXPRESS')
+DB_USERNAME = os.getenv("DB_USERNAME", 'Admin')
+DB_PASSWORD = os.getenv("DB_PASSWORD", 'oddieadmin')
+DATABASE = os.getenv("DATABASE", "KnowledgeBaseDB")
 
 connection_url = sqlalchemy.engine.URL.create(
     DB_DRIVER,
@@ -43,6 +49,8 @@ Base = declarative_base()
 
 # Crear el SessionLocal para las sesiones de base de datos
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+__all__ = ["SessionLocal", "Session"]
 
 # Crear la base de datos y las tablas
 def create_db_and_tables():
