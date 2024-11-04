@@ -6,13 +6,12 @@ from services.logging_service import LoggingService, get_logging_service
 
 from config.chroma_db import query_vector_db, get_faqs_by_id_from_db
 
-chatbot = APIRouter()
+chatbot_router = APIRouter(prefix="/chatbot")
 
 chatbot_service = ChatbotService()
 
-
 # Ruta para interactuar con el chatbot
-@chatbot_router.post("/chatbot/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
+@chatbot_router.post("/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
 async def chat_with_bot(request: ChatRequest, logger: LoggingService = Depends(get_logging_service)):
     """
     Esta ruta maneja la interacción con el chatbot. El frontend puede enviar
@@ -36,7 +35,7 @@ async def chat_with_bot(request: ChatRequest, logger: LoggingService = Depends(g
     }
 
 
-@chatbot_router.post("/chatbot/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
+@chatbot_router.post("/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
 async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: QueryRequest = None, logger: LoggingService = Depends(get_logging_service)) -> list[dict]:
     """
     Realiza una consulta en la base de datos de vectores.
@@ -58,7 +57,7 @@ async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: Q
     return results
 
 
-@chatbot_router.get("/chatbot/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
+@chatbot_router.get("/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
 async def get_document_by_id(document_id: str, logger: LoggingService = Depends(get_logging_service)) -> list[dict]:
     """
     Consulta un documento por ID en la base de datos.
@@ -75,3 +74,20 @@ async def get_document_by_id(document_id: str, logger: LoggingService = Depends(
 
     logger.debug(f"Documento obtenido: {faq}")
     return faq
+
+@chatbot_router.get("/ping", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
+async def ping_chatbot():
+    """
+    Verifica que el chatbot está en línea.
+    """
+    return {"ping": "pong"}
+
+@chatbot_router.get("/ollama/check", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
+async def ollama_check():
+    """
+    Verifica que el servicio de Ollama está en línea.
+    """
+    if chatbot_service.is_ollama_running():
+        return {"state": "running"}
+
+    return {"state": "not running"}

@@ -10,7 +10,7 @@ from models.faq import FAQ
 from services.logging_service import LoggingService, get_logging_service
 
 
-faq = APIRouter()
+faq_router = APIRouter()
 
 # Crear FAQ
 @faq_router.post("/faq/", response_model=FAQResponse, tags=["FAQ"])
@@ -72,7 +72,7 @@ async def update_faq(faq_id: int, faq: FAQCreate, db: Session = Depends(get_db),
         raise HTTPException(status_code=500, detail="Error updating FAQ in SQL database") from e
 
     try:
-        await update_faq_in_db(db_faq)
+        update_faq_in_db(db_faq)
         logger.info(f"FAQ with ID {faq_id} updated in vector database")
     except Exception as e:
         logger.error("Error updating FAQ in vector database")

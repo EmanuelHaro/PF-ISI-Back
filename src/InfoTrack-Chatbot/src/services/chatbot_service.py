@@ -4,6 +4,7 @@ from typing import List
 from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama.llms import OllamaLLM
+from ollama import Client
 from langchain_community.chat_message_histories import ChatMessageHistory
 
 from schemas.chatbot import Message
@@ -18,16 +19,36 @@ translation_service = TranslationService()
 
 class ChatbotService:
     def __init__(self, model_name: str = "llama3.1:8b"):
-        self.counter = 0
         self.logger = get_logging_service()
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
         self.query_prompt = PromptTemplate(
             template=QUERY_TEMPLATE,
             input_variables=["question"]
         )
-
-        self.model = OllamaLLM(model=model_name, temperature=0.82, keep_alive="10m")
+        self.model_name = model_name
+        self.model = None
         self.chat_history = ChatMessageHistory()
+        self.client = Client()
+
+    def is_ollama_running(self) -> bool:
+        """Checks if the Ollama model is running by attempting a pull."""
+        try:
+            self.client.pull(model=self.model_name)
+            return True
+        except Exception as e:
+            self.logger.error(f"Model '{self.model_name}' is not running: {e}")
+            return False
+
+    def get_model(self):
+        """Lazily initializes the model if not already running."""
+        if self.model is None:
+            if self.is_ollama_running():
+                self.model = OllamaLLM(model=self.model_name, temperature=0.82, keep_alive="10m")
+                self.logger.info(f"Model '{self.model_name}' initialized successfully.")
+            else:
+                self.logger.error(f"Unable to initialize the model '{self.model_name}' because it is not running.")
+                raise RuntimeError(f"Model '{self.model_name}' is not running.")
+        return self.model
 
     def create_chat_history(self, historial: List[Message]) -> ChatMessageHistory:
         """Creates chat history from a list of Message objects."""
@@ -70,22 +91,14 @@ class ChatbotService:
         prompt_with_data = self.qa_prompt.invoke(prompt_data)
 
         # Step 4: Run the model with the constructed prompt
+        if self.model is None:
+            model = self.get_model()
+        else:
+            model = self.model
+
         self.logger.info("Iniciando inferencia...")
         try:
-            model_output = self.model.invoke(prompt_with_data)
-            # model_output = ""
-            # if self.counter == 0:
-            #     self.counter += 1
-            #     sleep(3)
-            #     return "Hola! Soy Uteniano, tu asistente de chat para el Departamento de Alumnos de la UTN-FRT. Puedes iniciar trámites de alumnos de ingeniería, tecnicaturas y posgrados con nosotros. ¿En qué puedo ayudarte? 👋"
-            # elif self.counter == 1:
-            #     self.counter += 1
-            #     sleep(3)
-            #     return "Lo siento, pero la fecha límite para presentar la aplicación de la 531 fue hasta el 28 de octubre a las 19hs (hace dos días). 😔"
-            # elif self.counter == 2:
-            #     self.counter += 1
-            #     sleep(3)
-            #     return "Para realizar el tramite de cambio de comisión, debes completar el formulario de cambio de comisión disponible en Sysacad y presentarlo en el departamento de alumnos. 📝"
+            model_output = model.invoke(prompt_with_data)
             model_time = time()
         except Exception as e:
             self.logger.error(f"Error al ejecutar el modelo: {e}")

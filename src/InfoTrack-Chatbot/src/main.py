@@ -3,8 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from models.faq import FAQ  # Importar el modelo FAQ
 from config.database import engine
-from routes.faq import faq as faq_router
-from routes.chatbot import chatbot as chatbot_router
+from routes.faq import faq_router
+from routes.chatbot import chatbot_router
 from services.logging_service import get_logging_service
 
 # Crear la tabla en la base de datos
