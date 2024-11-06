@@ -24,15 +24,18 @@ builder.Services.AddScoped<ITramiteServicio, TramiteServicio>();
 builder.Services.AddScoped<IEstadoTurnoServicio, EstadoTurnoServicio>();
 builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddScoped<ITurnoServicio, TurnoServicio>();
+builder.Services.AddScoped<IFilaServicio, FilaServicio>();
+
 builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
-builder.Services.AddTransient(typeof(IGenericoRepositorio<>), typeof(GenericoRepositorio<>));
+builder.Services.AddScoped<IFilaRepository, FilaRepository>();
+builder.Services.AddTransient(typeof(ICrudRepositorio<>), typeof(CrudRepositorio<>));
 
 
 
 builder.Services.AddAutoMapper(typeof(AutoMapperProfiles));
 
 builder.Services.AddDbContext<DBInfotrackContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("InfoTrackConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("AWSConnection")));
 
 
 

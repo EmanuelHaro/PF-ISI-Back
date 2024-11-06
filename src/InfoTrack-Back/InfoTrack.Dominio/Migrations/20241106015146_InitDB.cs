@@ -59,9 +59,8 @@ namespace InfoTrack.Dominio.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     NombreTurno = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Legajo = table.Column<double>(type: "float", nullable: false),
-                    FechaTurno = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    HoraDePedido = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    HoraRealAtencion = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    FechaDeCreacion = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    FechaUltimaModificacion = table.Column<DateTime>(type: "datetime2", nullable: false),
                     IdEstadoTurno = table.Column<int>(type: "int", nullable: false),
                     IdTramite = table.Column<int>(type: "int", nullable: false)
                 },

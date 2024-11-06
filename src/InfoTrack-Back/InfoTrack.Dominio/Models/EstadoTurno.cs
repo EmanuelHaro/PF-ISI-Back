@@ -10,8 +10,8 @@
     public enum IdEstadoTurno: int
     {
         Pendiente = 1,
-        Atendido = 2,
-        Atendiendo = 3,
+        Atendiendo = 2,
+        Atendido = 3,
         Cancelado = 4
     }
 }

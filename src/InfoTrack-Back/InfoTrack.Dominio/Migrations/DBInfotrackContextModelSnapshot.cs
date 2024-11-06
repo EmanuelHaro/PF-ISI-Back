@@ -107,13 +107,10 @@ namespace InfoTrack.Dominio.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdTurno"));
 
-                    b.Property<DateTime>("FechaTurno")
+                    b.Property<DateTime>("FechaDeCreacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("HoraDePedido")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("HoraRealAtencion")
+                    b.Property<DateTime>("FechaUltimaModificacion")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("IdEstadoTurno")

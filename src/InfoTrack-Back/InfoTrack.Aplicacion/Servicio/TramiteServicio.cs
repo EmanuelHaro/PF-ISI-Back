@@ -13,9 +13,9 @@ namespace InfoTrack.Aplicacion.Servicio
 {
     public class TramiteServicio : ITramiteServicio
     {
-        private readonly IGenericoRepositorio<TramiteDTO> _modeloRepositorio;
+        private readonly ICrudRepositorio<TramiteDTO> _modeloRepositorio;
         private readonly IMapper _mapper;
-        public TramiteServicio(IGenericoRepositorio<TramiteDTO> modeloRepo,IMapper mapper)
+        public TramiteServicio(ICrudRepositorio<TramiteDTO> modeloRepo,IMapper mapper)
         {
             _modeloRepositorio = modeloRepo;
             _mapper = mapper;

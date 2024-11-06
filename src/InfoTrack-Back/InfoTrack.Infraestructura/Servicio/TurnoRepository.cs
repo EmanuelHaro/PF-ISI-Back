@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace InfoTrack.Infraestructura.Servicio
 {
-    public class TurnoRepository: ITurnoRepository
+    public class TurnoRepository : ITurnoRepository
     {
         private readonly DBInfotrackContext _dbContext;
         public TurnoRepository(DBInfotrackContext dbContext)
@@ -24,7 +24,7 @@ namespace InfoTrack.Infraestructura.Servicio
             {
                 return await _dbContext.Turnos
                 .Where(t => t.IdEstadoTurno == 1)
-                .OrderBy(t => t.HoraDePedido)
+                .OrderBy(t => t.FechaDeCreacion)
                 .FirstOrDefaultAsync();
             }
             catch (Exception ex)
@@ -47,26 +47,35 @@ namespace InfoTrack.Infraestructura.Servicio
         {
             var turno = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.NombreTurno == numeroTurno);
             return await _dbContext.Turnos
-                .Where(t => t.IdEstadoTurno == 1 && t.HoraDePedido < turno.HoraDePedido)
+                .Where(t => t.IdEstadoTurno == 1 && t.FechaDeCreacion < turno.FechaDeCreacion)
                 .CountAsync();
         }
 
 
         // Crear un nuevo turno
-        public async Task CrearTurnoAsync(TurnoDTO turno)
+        public async Task<bool> CrearTurnoAsync(TurnoDTO turno)
         {
-            _dbContext.Turnos.Add(turno);
-            await _dbContext.SaveChangesAsync();
+            try
+            {
+                _dbContext.Turnos.Add(turno);
+                await _dbContext.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+            
         }
 
-        public Task<TramiteDTO> ObtenerNombreTramite(int id)
+        public async Task<TurnoDTO> ObtenerUltimoTurnoDeHoy()
         {
-            return _dbContext.Tramites.FirstOrDefaultAsync(c => c.IdTramite == id);
-        }
+            var result = await _dbContext.Turnos
+                .Where(t => t.FechaDeCreacion.Date == DateTime.Today.Date)
+                .OrderByDescending(t => t.FechaDeCreacion)
+                .FirstOrDefaultAsync();
 
-        public Task<EstadoTurnoDTO> ObtenerNombreEstadoTurno(int id)
-        {
-            return _dbContext.EstadoTurnos.FirstOrDefaultAsync(c => c.IdEstadoTurno == id);
+            return result;
         }
     }
 }

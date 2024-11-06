@@ -16,9 +16,8 @@ namespace InfoTrack.Dominio.Models
 
         public string NombreTurno { get; set; }
         public double Legajo { get; set; }
-        public DateTime FechaTurno { get; set; }
-        public DateTime HoraDePedido { get; set; }
-        public DateTime HoraRealAtencion { get; set; }
+        public DateTime FechaDeCreacion { get; set; }
+        public DateTime FechaUltimaModificacion { get; set; }
 
 
 
