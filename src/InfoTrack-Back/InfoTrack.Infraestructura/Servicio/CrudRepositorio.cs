@@ -10,10 +10,10 @@ using InfoTrack.Dominio.Models;
 namespace InfoTrack.Infraestructura.Servicio
 {
 
-    public class GenericoRepositorio<TModelo> : IGenericoRepositorio<TModelo> where TModelo : class
+    public class CrudRepositorio<TModelo> : ICrudRepositorio<TModelo> where TModelo : class
     {
         private readonly DBInfotrackContext _dbContext;
-        public GenericoRepositorio(DBInfotrackContext dbContext)
+        public CrudRepositorio(DBInfotrackContext dbContext)
         {
             _dbContext = dbContext;
         }
@@ -25,13 +25,16 @@ namespace InfoTrack.Infraestructura.Servicio
             return consulta;
         }
 
-        public async Task<bool> Crear(TModelo modelo)
+        public async Task<TModelo> Crear(TModelo modelo)
         {
             try
             {
                 _dbContext.Set<TModelo>().Add(modelo); //_dbcontext.Articulo.Add(articulo) si recibo Set<Articulo>()
                 await _dbContext.SaveChangesAsync();
-                return true;
+
+
+
+                return modelo;
             }
             catch
             {
@@ -39,13 +42,13 @@ namespace InfoTrack.Infraestructura.Servicio
             }
         }
 
-        public async Task<bool> Modificar(TModelo modelo)
+        public async Task<TModelo> Modificar(TModelo modelo)
         {
             try
             {
                 _dbContext.Set<TModelo>().Update(modelo);
                 await _dbContext.SaveChangesAsync();
-                return true;
+                return modelo;
             }
             catch
             {
@@ -53,13 +56,18 @@ namespace InfoTrack.Infraestructura.Servicio
             }
         }
 
-        public async Task<bool> Eliminar(TModelo modelo)
+        public async Task<bool> Eliminar(int idT)
         {
             try
             {
-                _dbContext.Set<TModelo>().Remove(modelo);
-                await _dbContext.SaveChangesAsync();
-                return true;
+                var modelo = await _dbContext.Set<TModelo>().FindAsync(idT);
+                if (modelo != null)
+                {
+                    _dbContext.Set<TModelo>().Remove(modelo);
+                    await _dbContext.SaveChangesAsync();
+                    return true;
+                }
+                return false;
             }
             catch
             {

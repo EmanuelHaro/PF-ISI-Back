@@ -14,9 +14,9 @@ namespace InfoTrack.Services.Servicio
     public class UsuarioServicio: IUsuarioServicio
     {
         private readonly IMapper _mapper;
-        private readonly IGenericoRepositorio<UsuarioDTO> _modeloRepositorio;
+        private readonly ICrudRepositorio<UsuarioDTO> _modeloRepositorio;
 
-        public UsuarioServicio(IMapper mapper, IGenericoRepositorio<UsuarioDTO> modeloRepositorio)
+        public UsuarioServicio(IMapper mapper, ICrudRepositorio<UsuarioDTO> modeloRepositorio)
         {
             _mapper = mapper;
             _modeloRepositorio = modeloRepositorio;

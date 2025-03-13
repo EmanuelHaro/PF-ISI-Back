@@ -10,10 +10,50 @@ using InfoTrack.Aplicacion.Servicio;
 using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
 using InfoTrack.Services.Servicio;
 
+//Tokens
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+
+
+
+
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Configuration.AddJsonFile("appsettings.json");
+var secretKey = builder.Configuration.GetSection("JwtConfig").GetSection("key").ToString();
+var keyBytes = Encoding.UTF8.GetBytes(secretKey);
 
+
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+}).AddJwtBearer(options =>
+{
+    options.RequireHttpsMetadata = false;
+    options.SaveToken = true;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+        ValidateIssuer = false,
+        ValidateAudience = false,
+    };
+});
+
+
+//builder.Services.AddAuthorization();
+
+//builder.Services.AddMvc();
+
+
+
+
+// Add services to the container.
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -24,8 +64,12 @@ builder.Services.AddScoped<ITramiteServicio, TramiteServicio>();
 builder.Services.AddScoped<IEstadoTurnoServicio, EstadoTurnoServicio>();
 builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddScoped<ITurnoServicio, TurnoServicio>();
+builder.Services.AddScoped<IFilaServicio, FilaServicio>();
+builder.Services.AddScoped<IJwtService,JwtService>();
+
 builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
-builder.Services.AddTransient(typeof(IGenericoRepositorio<>), typeof(GenericoRepositorio<>));
+builder.Services.AddScoped<IFilaRepository, FilaRepository>();
+builder.Services.AddTransient(typeof(ICrudRepositorio<>), typeof(CrudRepositorio<>));
 
 
 
@@ -44,14 +88,18 @@ builder.Services.AddCors(opciones =>
     });
 });
 
+
+
+
+
 var app = builder.Build();
 
-//using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER MIGRACIONES
-//{
-//    var services = serviceScope.ServiceProvider;
-//    var context = services.GetRequiredService<DBInfotrackContext>();
-//    context.Database.Migrate();
-//}
+using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER MIGRACIONES
+{
+    var services = serviceScope.ServiceProvider;
+    var context = services.GetRequiredService<DBInfotrackContext>();
+    context.Database.Migrate();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -60,6 +108,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseCors("nuevaPolitica");

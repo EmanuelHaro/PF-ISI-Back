@@ -11,4 +11,6 @@ namespace InfoTrack.Dominio.Models
         public int IdTramite { get; set; }
         public string Descripcion { get; set; }
     }
+
+    
 }

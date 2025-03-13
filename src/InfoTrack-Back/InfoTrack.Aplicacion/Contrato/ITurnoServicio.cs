@@ -9,9 +9,9 @@ namespace InfoTrack.Services.Contrato
 {
     public interface ITurnoServicio
     {
-        Task<bool> AgregarTurno(double legajo, int tipoDeTramite);
-        Task<bool> CambiarEstadoDeTurno(string nombre, int estadoTurno);
-        Task<Turno> ObtenerTurnoById(string nombre);
+        Task<TurnoDTO> AgregarTurno(Turno turno);
+        
+        Task<Turno> ObtenerTurnoById(int idTurno);
         Task<IEnumerable<Turno>> ObtenerTurnos();
 
         Task<List<Turno>> ObtenerTurnosPendientesAsync();

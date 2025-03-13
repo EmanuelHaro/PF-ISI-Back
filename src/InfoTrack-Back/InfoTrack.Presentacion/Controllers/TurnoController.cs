@@ -15,20 +15,6 @@ namespace InfoTrack.Server.Controllers
             _turnoServicio = turnoServicio;
         }
 
-        [HttpPost]
-        public async Task<IActionResult> AgregarTurno(double legajo, int tramite)
-        {
-            try
-            {
-                var respuesta = await _turnoServicio.AgregarTurno(legajo, tramite);
-                return Ok(respuesta);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
-        }
-
         [HttpGet("ObtenerTurnos")]
         public async Task<IActionResult> ObtenerTurnos()
         {
@@ -43,19 +29,14 @@ namespace InfoTrack.Server.Controllers
             }
         }
 
-        [HttpPut("{numTurno}/{estadoTurno}/atender")]
-        public async Task<IActionResult> AtenderTurno(string numTurno,int estadoTurno)
-        {
-            await _turnoServicio.CambiarEstadoDeTurno(numTurno,estadoTurno);
-            return Ok();
-        }
+        
 
         [HttpGet("ObtenerTurnoByID")]
-        public async Task<IActionResult> ObtenerTurnoById(string nombre)
+        public async Task<IActionResult> ObtenerTurnoById(int idTurno)
         {
             try
             {
-                var respuesta = await _turnoServicio.ObtenerTurnoById(nombre);
+                var respuesta = await _turnoServicio.ObtenerTurnoById(idTurno);
                 return Ok(respuesta);
             }
             catch (Exception ex)

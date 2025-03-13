@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InfoTrack.Dominio.Migrations
 {
     [DbContext(typeof(DBInfotrackContext))]
-    [Migration("20241021131508_InitDB")]
+    [Migration("20241106015146_InitDB")]
     partial class InitDB
     {
         /// <inheritdoc />
@@ -110,13 +110,10 @@ namespace InfoTrack.Dominio.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdTurno"));
 
-                    b.Property<DateTime>("FechaTurno")
+                    b.Property<DateTime>("FechaDeCreacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("HoraDePedido")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("HoraRealAtencion")
+                    b.Property<DateTime>("FechaUltimaModificacion")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("IdEstadoTurno")

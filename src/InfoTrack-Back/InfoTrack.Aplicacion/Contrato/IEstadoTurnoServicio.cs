@@ -11,8 +11,6 @@ namespace InfoTrack.Services.Contrato
     {
         Task<List<EstadoTurno>> ListarEstadoTurnos();
         Task<EstadoTurno> ObtenerEstadoTurno(int idEstadoTurno);
-        Task<bool> AgregarEstadoTurno(EstadoTurno EstadoTurno);
-        Task<bool> ModificarEstadoTurno(int IdCodigo, EstadoTurno EstadoTurno);
-        Task<bool> EliminarEstadoTurno(int idEstadoTurno);
+
     }
 }

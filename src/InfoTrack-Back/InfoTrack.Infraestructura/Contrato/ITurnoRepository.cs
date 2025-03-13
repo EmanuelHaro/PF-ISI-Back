@@ -12,9 +12,9 @@ namespace InfoTrack.Infraestructura.Contrato
         Task<TurnoDTO> ObtenerProximoTurnoAsync();
         Task<List<TurnoDTO>> ObtenerTurnosPendientesAsync();
         Task<int> CantidadPersonasAdelanteAsync(string numeroTurno);
-        Task CrearTurnoAsync(TurnoDTO turno);
+        Task<bool> CrearTurnoAsync(TurnoDTO turno);
+        Task<TurnoDTO> ObtenerUltimoTurnoDeHoy();
 
-        Task<TramiteDTO> ObtenerNombreTramite(int id);
-        Task<EstadoTurnoDTO> ObtenerNombreEstadoTurno(int id);
+
     }
 }

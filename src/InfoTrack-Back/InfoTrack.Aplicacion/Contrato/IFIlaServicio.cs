@@ -1,0 +1,22 @@
+﻿using InfoTrack.Dominio.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace InfoTrack.Aplicacion.Contrato
+{
+    public interface IFilaServicio
+    {
+        Task<Turno> AgregarTurnoAFila(double legajo, int tipoDeTramite);
+
+        Task<List<FilaVirtual>> ObtenerFila();
+
+        Task<bool> EliminarTurnoDeFila(int IdfilaVirtual);
+
+        Task<Turno> AtenderTurno(int idTurno);
+        Task<Turno> FinalizarAtencion();
+        Task<Turno> CancelarTurno(int idTurno);
+    }
+}
