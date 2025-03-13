@@ -4,11 +4,13 @@ using InfoTrack.Dominio.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace InfoTrack.Server.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class EstadoTurnoController : ControllerBase
     {
         private readonly IEstadoTurnoServicio _estadoTServicio;
