@@ -73,18 +73,6 @@ namespace InfoTrack.Server.Controllers
             }
         }
 
-        [HttpGet("ObtenerCantidadDePersonasAdelante")]
-        public async Task<IActionResult> CantidadPersonasAdelante(string numeroTurno)
-        {
-            try
-            {
-                var respuesta = await _turnoServicio.CantidadPersonasAdelanteAsync(numeroTurno);
-                return Ok(respuesta);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
-        }
+        
     }
 }

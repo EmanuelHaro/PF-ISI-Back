@@ -30,12 +30,14 @@ namespace InfoTrack.Presentacion.Controllers
                 var response = new TurnoResponse()
                 {
                     Legajo = respuesta.Legajo,
-                    IdEstadoTurno = respuesta.IdEstadoTurno,
-                    IdTramite = respuesta.IdTramite,
-                    FechaDeCreacion = respuesta.FechaDeCreacion,
-                    FechaUltimaModificacion = respuesta.FechaUltimaModificacion,
+                   // IdEstadoTurno = respuesta.IdEstadoTurno,
+                    //EstadoTurno = respuesta.EstadoTurno,
+                    //IdTramite = respuesta.IdTramite,
+                    Tramite = respuesta.Tramite.Descripcion,
+                    //FechaDeCreacion = respuesta.FechaDeCreacion,
+                    //FechaUltimaModificacion = respuesta.FechaUltimaModificacion,
                     NombreTurno = respuesta.NombreTurno,
-                    IdTurno = respuesta.IdTurno
+                    IdTurno = respuesta.IdTurno,
                 };
                 return Ok(response);
             }
@@ -115,7 +117,20 @@ namespace InfoTrack.Presentacion.Controllers
             }
         }
 
-       
+        [HttpGet("ObtenerCantidadDePersonasAdelante")]
+        public async Task<IActionResult> CantidadPersonasAdelante(string numeroTurno)
+        {
+            try
+            {
+                var respuesta = await _filaServicio.CantidadPersonasAdelanteAsync(numeroTurno);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
     }
 
     public record IniciarTurnoRequest
@@ -130,10 +145,11 @@ namespace InfoTrack.Presentacion.Controllers
         public int IdTurno { get; set; }
         public string NombreTurno { get; set; }
         public double Legajo { get; set; }
-        public DateTime FechaDeCreacion { get; set; }
-        public DateTime FechaUltimaModificacion { get; set; }
-        public int IdEstadoTurno { get; set; }
-        public int IdTramite { get; set; }
+        //public DateTime FechaDeCreacion { get; set; }
+        //public DateTime FechaUltimaModificacion { get; set; }
+        //public int IdEstadoTurno { get; set; }
+        //public EstadoTurno? EstadoTurno { get; set; }
+       // public int IdTramite { get; set; }
+        public string? Tramite { get; set; }
     }
-
-    }
+}
