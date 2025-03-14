@@ -18,5 +18,6 @@ namespace InfoTrack.Aplicacion.Contrato
         Task<Turno> AtenderTurno(int idTurno);
         Task<Turno> FinalizarAtencion();
         Task<Turno> CancelarTurno(int idTurno);
+        Task<int> CantidadPersonasAdelanteAsync(string numeroTurno);
     }
 }

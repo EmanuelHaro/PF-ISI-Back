@@ -81,6 +81,8 @@ namespace InfoTrack.Aplicacion.Servicio
                 if (respAddFila==null)
                     throw new TaskCanceledException("No se pudo agregar el turno");
 
+                
+
                 return _mapper.Map<Turno>(turnoCreado);
             }
             catch (Exception)
@@ -268,6 +270,10 @@ namespace InfoTrack.Aplicacion.Servicio
             return $"{letra}{(int.Parse(numero) + 1).ToString("D2")}";
         }
 
+        public async Task<int> CantidadPersonasAdelanteAsync(string numeroTurno)
+        {
+            return await _turnoRepository.CantidadPersonasAdelanteAsync(numeroTurno);
+        }
     }
     
 }
