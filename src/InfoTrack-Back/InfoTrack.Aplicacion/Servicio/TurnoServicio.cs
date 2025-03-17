@@ -146,9 +146,9 @@ namespace InfoTrack.Services.Servicio
                 throw;
             }
         }
-        public async Task<int> CantidadPersonasAdelanteAsync(string numeroTurno)
+        public async Task<int> CantidadPersonasAdelanteAsync(int idTurno)
         {
-            return await _turnoRepository.CantidadPersonasAdelanteAsync(numeroTurno);
+            return await _turnoRepository.CantidadPersonasAdelanteAsync(idTurno);
         }
 
         public async Task<Turno> ObtenerProximoTurnoAsync()
