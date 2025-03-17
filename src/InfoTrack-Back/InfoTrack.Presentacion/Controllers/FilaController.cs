@@ -30,7 +30,7 @@ namespace InfoTrack.Presentacion.Controllers
                 var response = new TurnoResponse()
                 {
                     Legajo = respuesta.Legajo,
-                   // IdEstadoTurno = respuesta.IdEstadoTurno,
+                    IdEstadoTurno = respuesta.IdEstadoTurno,
                     //EstadoTurno = respuesta.EstadoTurno,
                     //IdTramite = respuesta.IdTramite,
                     Tramite = respuesta.Tramite.Descripcion,
@@ -118,11 +118,25 @@ namespace InfoTrack.Presentacion.Controllers
         }
 
         [HttpGet("ObtenerCantidadDePersonasAdelante")]
-        public async Task<IActionResult> CantidadPersonasAdelante(string numeroTurno)
+        public async Task<IActionResult> CantidadPersonasAdelante(int idTurno)
         {
             try
             {
-                var respuesta = await _filaServicio.CantidadPersonasAdelanteAsync(numeroTurno);
+                var respuesta = await _filaServicio.CantidadPersonasAdelanteAsync(idTurno);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("ObtenerEstadoTurno")]
+        public async Task<IActionResult> ObtenerEstadoTurno(int idTurno)
+        {
+            try
+            {
+                var respuesta = await _filaServicio.ObtenerEstadoTurno(idTurno);
                 return Ok(respuesta);
             }
             catch (Exception ex)
@@ -132,6 +146,8 @@ namespace InfoTrack.Presentacion.Controllers
         }
 
     }
+
+
 
     public record IniciarTurnoRequest
     {
@@ -147,7 +163,7 @@ namespace InfoTrack.Presentacion.Controllers
         public double Legajo { get; set; }
         //public DateTime FechaDeCreacion { get; set; }
         //public DateTime FechaUltimaModificacion { get; set; }
-        //public int IdEstadoTurno { get; set; }
+        public int IdEstadoTurno { get; set; }
         //public EstadoTurno? EstadoTurno { get; set; }
        // public int IdTramite { get; set; }
         public string? Tramite { get; set; }
