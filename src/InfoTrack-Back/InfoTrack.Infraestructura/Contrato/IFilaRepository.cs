@@ -14,5 +14,7 @@ namespace InfoTrack.Infraestructura.Contrato
         Task<FilaVirtualDTO> ObtenerFilaEnAtencion();
 
         Task<FilaVirtualDTO> ObtenerFilaPorLegajo(double legajo);
+
+        Task<int> CantidadPersonasAdelanteAsync(int idTurno);
     }
 }

@@ -43,9 +43,9 @@ namespace InfoTrack.Infraestructura.Servicio
         }
 
         // Contar cuántas personas están adelante en la fila
-        public async Task<int> CantidadPersonasAdelanteAsync(string numeroTurno)
+        public async Task<int> CantidadPersonasAdelanteAsync(int idTurno)
         {
-            var turno = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.NombreTurno == numeroTurno);
+            var turno = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.IdTurno == idTurno);
             return await _dbContext.Turnos
                 .Where(t => t.IdEstadoTurno == 1 && t.FechaDeCreacion < turno.FechaDeCreacion)
                 .CountAsync();
@@ -76,6 +76,14 @@ namespace InfoTrack.Infraestructura.Servicio
                 .FirstOrDefaultAsync();
 
             return result;
+        }
+
+        public Task<int> ObtenerEstadoTurno(int idTurno)
+        {
+            return _dbContext.Turnos
+                .Where(t => t.IdTurno == idTurno)
+                .Select(t => t.IdEstadoTurno)
+                .FirstOrDefaultAsync();
         }
     }
 }

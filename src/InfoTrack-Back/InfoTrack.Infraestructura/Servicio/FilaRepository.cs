@@ -17,6 +17,15 @@ namespace InfoTrack.Infraestructura.Servicio
             _dbContext = dbContext;
         }
 
+        public async Task<int> CantidadPersonasAdelanteAsync(int idTurno)
+        {
+
+            var turno = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.IdTurno == idTurno);
+            return await _dbContext.Turnos
+                .Where(t => t.IdEstadoTurno == 1 && t.FechaDeCreacion < turno.FechaDeCreacion)
+                .CountAsync();
+        }
+
         public async Task<List<FilaVirtualDTO>> ObtenerFila()
         {
             return await _dbContext.FilasVirtuales.ToListAsync();
