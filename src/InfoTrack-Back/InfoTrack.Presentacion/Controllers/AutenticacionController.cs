@@ -56,6 +56,37 @@ namespace InfoTrack.Presentacion.Controllers
             return StatusCode(StatusCodes.Status401Unauthorized, new { token = " " });
 
         }
+        [HttpPost]
+        [Route("ValidarToken")]
+        public async Task<ActionResult> ValidarToken([FromBody] string token)
+        {
+            var responseApi = new ResponseAPI<bool>();
+            try
+            {
+                var isValid = await _jwtServicio.ValidarToken(token);
+
+                if (isValid)
+                {
+                    responseApi.EsCorrecto = true;
+                    return StatusCode(StatusCodes.Status200OK, new { valid = true });
+                }
+                else
+                {
+                    responseApi.EsCorrecto = false;
+                    responseApi.Mensaje = "Token no válido";
+                    return StatusCode(StatusCodes.Status401Unauthorized, new { valid = false });
+                }
+            }
+            catch (Exception ex)
+            {
+                responseApi.EsCorrecto = false;
+                responseApi.Mensaje = ex.Message;
+            }
+
+            return StatusCode(StatusCodes.Status401Unauthorized, new { valid = false });
+        }
+
+
 
     }
 }
