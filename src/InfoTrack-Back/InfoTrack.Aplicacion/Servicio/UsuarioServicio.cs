@@ -8,6 +8,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace InfoTrack.Services.Servicio
 {
@@ -29,7 +31,19 @@ namespace InfoTrack.Services.Servicio
 
             try
             {
-                usuarioDTO = _modeloRepositorio.Obtener(p => p.Username == nombreUsuario && p.Contraseña == Clave).FirstOrDefault();
+                string encryptedPassword;
+                using (SHA256 sha256Hash = SHA256.Create())
+                {
+                    byte[] bytes = sha256Hash.ComputeHash(Encoding.UTF8.GetBytes(Clave));
+                    StringBuilder builder = new StringBuilder();
+                    for (int i = 0; i < bytes.Length; i++)
+                    {
+                        builder.Append(bytes[i].ToString("x2"));
+                    }
+                    encryptedPassword = builder.ToString();
+                }
+
+                usuarioDTO = _modeloRepositorio.Obtener(p => p.Username == nombreUsuario && p.Contraseña == encryptedPassword).FirstOrDefault();
 
                 if (usuarioDTO == null)
                 {
@@ -49,5 +63,6 @@ namespace InfoTrack.Services.Servicio
                 return Task.FromResult(false);
             }
         }
+
     }
 }
