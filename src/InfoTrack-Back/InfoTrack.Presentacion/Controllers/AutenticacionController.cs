@@ -11,6 +11,7 @@ using InfoTrack.Services.Contrato;
 using InfoTrack.Dominio;
 using System.Numerics;
 using InfoTrack.Aplicacion.Contrato;
+using System.Security.Cryptography;
 
 namespace InfoTrack.Presentacion.Controllers
 {
@@ -51,9 +52,9 @@ namespace InfoTrack.Presentacion.Controllers
             {
                 responseApi.EsCorrecto = false;
                 responseApi.Mensaje = ex.Message;
+                return StatusCode(StatusCodes.Status401Unauthorized, new { token = " " });
             }
 
-            return StatusCode(StatusCodes.Status401Unauthorized, new { token = " " });
 
         }
         [HttpPost]
@@ -85,6 +86,11 @@ namespace InfoTrack.Presentacion.Controllers
 
             return StatusCode(StatusCodes.Status401Unauthorized, new { valid = false });
         }
+
+        
+
+
+
 
 
 

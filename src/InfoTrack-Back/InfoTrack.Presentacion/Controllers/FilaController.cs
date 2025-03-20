@@ -15,9 +15,11 @@ namespace InfoTrack.Presentacion.Controllers
     public class FilaController : ControllerBase
     {
         private readonly IFilaServicio _filaServicio;
-        public FilaController(IFilaServicio filaServicio)
+        private readonly IJwtService _jwtService;
+        public FilaController(IFilaServicio filaServicio, IJwtService jwtService)
         {
             _filaServicio = filaServicio;
+            _jwtService = jwtService;
         }
 
         [HttpPost("AgregarTurnoAFila")]
@@ -64,8 +66,21 @@ namespace InfoTrack.Presentacion.Controllers
         [HttpGet("ObtenerFila")]
         public async Task<IActionResult> ObtenerFila()
         {
+            var authorizationHeader = HttpContext.Request.Headers["Authorization"].ToString();
+            if (string.IsNullOrEmpty(authorizationHeader))
+            {
+                return Unauthorized("Authorization header is missing.");
+            }
+
+            var token = authorizationHeader.StartsWith("Bearer ") ? authorizationHeader.Substring("Bearer ".Length).Trim() : authorizationHeader;
+
             try
             {
+                var tokenValido = await _jwtService.ValidarToken(token);
+                if (!tokenValido)
+                {
+                    return Unauthorized("Invalid token.");
+                }
                 var respuesta = await _filaServicio.ObtenerFila();
                 return Ok(respuesta);
             }
@@ -78,8 +93,21 @@ namespace InfoTrack.Presentacion.Controllers
         [HttpPut("{idTurno}/atender")]
         public async Task<IActionResult> AtenderTurno(int idTurno)
         {
+            var authorizationHeader = HttpContext.Request.Headers["Authorization"].ToString();
+            if (string.IsNullOrEmpty(authorizationHeader))
+            {
+                return Unauthorized("Authorization header is missing.");
+            }
+
+            var token = authorizationHeader.StartsWith("Bearer ") ? authorizationHeader.Substring("Bearer ".Length).Trim() : authorizationHeader;
+
             try
             {
+                var tokenValido = await _jwtService.ValidarToken(token);
+                if (!tokenValido)
+                {
+                    return Unauthorized("Invalid token.");
+                }
                 await _filaServicio.AtenderTurno(idTurno);
                 return Ok();
             }
@@ -92,8 +120,21 @@ namespace InfoTrack.Presentacion.Controllers
         [HttpPut("finalizarAtencion")]
         public async Task<IActionResult> FinalizarAtencion() //en un futuro ver de controlar que fila es
         {
+            var authorizationHeader = HttpContext.Request.Headers["Authorization"].ToString();
+            if (string.IsNullOrEmpty(authorizationHeader))
+            {
+                return Unauthorized("Authorization header is missing.");
+            }
+
+            var token = authorizationHeader.StartsWith("Bearer ") ? authorizationHeader.Substring("Bearer ".Length).Trim() : authorizationHeader;
+
             try
             {
+                var tokenValido = await _jwtService.ValidarToken(token);
+                if (!tokenValido)
+                {
+                    return Unauthorized("Invalid token.");
+                }
                 await _filaServicio.FinalizarAtencion();
                 return Ok();
             }
