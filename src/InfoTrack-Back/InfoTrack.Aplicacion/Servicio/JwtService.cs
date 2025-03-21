@@ -28,7 +28,7 @@ namespace InfoTrack.Aplicacion.Servicio
             _usuarioServicio = usuarioServicio;
         }
 
-        public async Task<string> Validar(Usuario request)
+        public async Task<string> LogIn(Usuario request)
         {
             try
             {

@@ -9,7 +9,7 @@ namespace InfoTrack.Aplicacion.Contrato
 {
     public interface IJwtService
     {
-        Task<string> Validar(Usuario request);
+        Task<string> LogIn(Usuario request);
         Task<bool> ValidarToken(string token);
     }
 }

@@ -27,13 +27,13 @@ namespace InfoTrack.Presentacion.Controllers
 
 
         [HttpPost]
-        [Route("Validar")]
-        public async Task<ActionResult> Validar([FromBody] Usuario request)
+        [Route("LogIn")]
+        public async Task<ActionResult> LogIn([FromBody] Usuario request)
         {
             var responseApi = new ResponseAPI<bool>();
             try
             {
-                var token = await _jwtServicio.Validar(request);
+                var token = await _jwtServicio.LogIn(request);
 
                 if (token != "")
                 {
