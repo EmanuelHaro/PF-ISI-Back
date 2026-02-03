@@ -42,15 +42,25 @@ namespace InfoTrack.Infraestructura.Servicio
             return filaConTurnoPendiente;
         }
 
-        public async Task<FilaVirtualDTO> ObtenerFilaPorLegajo(double legajo)
+        public async Task<FilaVirtualDTO> ObtenerFilaPorLegajo(double? legajo)
         {
+            // Si el legajo es nulo, no hay riesgo de duplicados por legajo, 
+            // así que retornamos null para que el servicio continúe.
+            if (legajo == null) return null;
+
             return await _dbContext.FilasVirtuales
                 .Include(f => f.Turno)
-                .Where(f => f.Turno.Legajo == legajo)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(f => f.Turno.Legajo == legajo);
         }
+        //public async Task<FilaVirtualDTO> ObtenerFilaPorLegajo(double legajo)
+        //{
+        //    return await _dbContext.FilasVirtuales
+        //        .Include(f => f.Turno)
+        //        .Where(f => f.Turno.Legajo == legajo)
+        //        .FirstOrDefaultAsync();
+        //}
 
-         //f.Turno.IdEstadoTurno == (int) IdEstadoTurno.Atendiendo
+        //f.Turno.IdEstadoTurno == (int) IdEstadoTurno.Atendiendo
 
     }
 }

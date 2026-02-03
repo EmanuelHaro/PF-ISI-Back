@@ -192,8 +192,8 @@ namespace InfoTrack.Presentacion.Controllers
 
     public record IniciarTurnoRequest
     {
-        [Required]
-        public double Legajo { get; init; }
+        //[Required]
+        public double? Legajo { get; init; }
         public int IdTramite { get; init; }
     }
 
@@ -201,7 +201,7 @@ namespace InfoTrack.Presentacion.Controllers
     {
         public int IdTurno { get; set; }
         public string NombreTurno { get; set; }
-        public double Legajo { get; set; }
+        public double? Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }
         public int IdEstadoTurno { get; set; }
