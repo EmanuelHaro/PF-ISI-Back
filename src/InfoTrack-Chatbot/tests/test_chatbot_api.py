@@ -24,6 +24,9 @@ class FakeLogger:
 
 
 class FakeChatbotUseCase:
+    def create_conversation(self) -> str:
+        return "conv-new"
+
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
         return {"conversation_id": conversation_id or "conv-1", "answer": f"echo:{message}"}
 
@@ -42,8 +45,12 @@ class FakeChatbotUseCase:
     def get_document_by_id(self, document_id: str) -> list[dict]:
         return [{"id_faq": document_id, "pregunta": "p", "respuesta": "r", "ultima_modificacion": "2026-01-01"}]
 
-    def get_conversation_history(self, conversation_id: str, limit: int = 20) -> list[dict]:
-        return [{"role": "user", "content": "hola", "created_at": "2026-01-01T00:00:00+00:00"}]
+    def get_conversation_history(self, conversation_id: str, limit: int = 20, offset: int = 0) -> list[dict]:
+        data = [
+            {"role": "user", "content": "hola", "created_at": "2026-01-01T00:00:00+00:00"},
+            {"role": "assistant", "content": "buenas", "created_at": "2026-01-01T00:00:01+00:00"},
+        ]
+        return data[offset : offset + limit]
 
     def is_llm_available(self) -> bool:
         return True
@@ -73,6 +80,22 @@ def test_chatbot_message():
     assert response.json()["respuesta_bot"] == "echo:hola"
 
 
+def test_chatbot_message_canonical_endpoint():
+    client = create_test_client()
+    payload = {"historial": [], "mensaje": "hola 2"}
+    response = client.post("/chatbot/messages", json=payload)
+    assert response.status_code == 200
+    assert response.json()["conversation_id"] == "conv-1"
+    assert response.json()["respuesta_bot"] == "echo:hola 2"
+
+
+def test_create_conversation():
+    client = create_test_client()
+    response = client.post("/chatbot/conversations")
+    assert response.status_code == 200
+    assert response.json() == {"conversation_id": "conv-new"}
+
+
 def test_chatbot_query_with_optional_filter():
     client = create_test_client()
     response = client.post(
@@ -95,9 +118,9 @@ def test_chatbot_get_document_by_id():
 
 def test_chatbot_get_conversation_messages():
     client = create_test_client()
-    response = client.get("/chatbot/conversations/conv-1/messages")
+    response = client.get("/chatbot/conversations/conv-1/messages", params={"limit": 1, "offset": 1})
     assert response.status_code == 200
-    assert response.json()[0]["role"] == "user"
+    assert response.json()[0]["role"] == "assistant"
 
 
 def test_chatbot_provider_check():
