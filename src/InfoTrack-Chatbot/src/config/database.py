@@ -1,52 +1,37 @@
+import os
+
 import sqlalchemy
-# from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlmodel import SQLModel, create_engine
 
-# Configuración de la base de datos
-DB_DRIVER = "mssql+pyodbc"
-SERVER = r'THORS\SQLEXPRESS'
-DB_USERNAME = 'Admin'
-DB_PASSWORD = 'oddieadmin'
-DATABASE = "KnowledgeBaseDB"
+# Configuración de la base de datos (env-first)
+DB_DRIVER = os.getenv("DB_DRIVER", "mssql+pyodbc")
+DB_SERVER = os.getenv("DB_SERVER", "localhost")
+DB_PORT = os.getenv("DB_PORT", "1433")
+DB_USERNAME = os.getenv("DB_USERNAME", "sa")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "ChangeThis_123!")
+DATABASE = os.getenv("DATABASE", "KnowledgeBaseDB")
+ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 18 for SQL Server")
 
 connection_url = sqlalchemy.engine.URL.create(
     DB_DRIVER,
     username=DB_USERNAME,
     password=DB_PASSWORD,
-    host=SERVER,
+    host=DB_SERVER,
+    port=int(DB_PORT) if DB_PORT else None,
     database=DATABASE,
-    query={"driver": "ODBC Driver 17 for SQL Server"}
+    query={"driver": ODBC_DRIVER, "TrustServerCertificate": "yes"},
 )
 
-# logger.info("Conectando a SQL Server con la cadena de conexión: %s", connection_url)
-
-# Crear el motor de conexión utilizando SQLAlchemy
-try:
-    # engine = sqlalchemy.create_engine(connection_url)
-    engine = create_engine(connection_url)
-
-    # Probar la conexión ejecutando una consulta simple
-    with engine.connect() as connection:
-        connection.execute(sqlalchemy.text("SELECT 1"))
-    print("Conectado exitosamente a SQL Server con SQLAlchemy.")
-    # logger.info("Conectado exitosamente a SQL Server con SQLAlchemy.")
-except sqlalchemy.exc.SQLAlchemyError as e:
-    # logger.error("Error al conectar a la base de datos: %s", e)
-    print(f"Error al conectar a la base de datos: {e}")
-    raise e
-
+engine = create_engine(connection_url)
 meta = SQLModel.metadata
-
-# Crear la clase base para los modelos de la base de datos
 Base = declarative_base()
-
-# Crear el SessionLocal para las sesiones de base de datos
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Crear la base de datos y las tablas
+
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
+
 
 def get_db():
     db = SessionLocal()
