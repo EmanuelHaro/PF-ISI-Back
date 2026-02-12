@@ -221,6 +221,15 @@ Opcional fase posterior:
   - opcional `redis` para historial
 - Agregar `healthcheck` y volumen para persistencia donde corresponda.
 
+### Estado actual (2026-02-12)
+
+- Fase 1: implementada.
+- Fase 2: implementada.
+- Fase 3: implementada.
+- Fase 4: implementada (suite de tests base y métricas de latencia/sources en respuesta).
+- Fase 5: implementada en versión inicial con endpoint SSE `POST /api/v1/chatbot/messages/stream`.
+- Fase 6: implementada en versión inicial con `Dockerfile` + `docker-compose.yml` (chatbot + postgres).
+
 ---
 
 ## 6) Estrategia de Testing para Conversaciones (lo que usa la industria)
