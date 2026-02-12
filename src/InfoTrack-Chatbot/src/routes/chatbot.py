@@ -36,17 +36,18 @@ async def chat_with_bot(request: ChatRequest, logger: LoggingService = Depends(g
 
 
 @chatbot_router.post("/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
-async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: QueryRequest = None, logger: LoggingService = Depends(get_logging_service)) -> list[dict]:
+async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: QueryRequest | None = None, logger: LoggingService = Depends(get_logging_service)) -> list[dict]:
     """
     Realiza una consulta en la base de datos de vectores.
     """
     logger.info("Iniciando consulta en la base de datos de vectores.")
     logger.info(f"Query: {query}")
     logger.info(f"Retrieve quantity: {retrieve_quantity}")
-    logger.info(f"Metadata filter: {filter_metadata.metadata_filter}")
+    metadata_filter = filter_metadata.metadata_filter if filter_metadata else None
+    logger.info(f"Metadata filter: {metadata_filter}")
 
     try:
-        results = query_vector_db(query, retrieve_quantity, filter_metadata.metadata_filter)
+        results = query_vector_db(query, retrieve_quantity, metadata_filter)
         logger.info(f"Consulta completada con éxito. Resultados obtenidos: {len(results)}")
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error durante la consulta en la base de datos de vectores: {e}")
