@@ -9,8 +9,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Configuracion de la base de datos
-DB_DRIVER = os.getenv("DB_DRIVER", "mssql+pyodbc")
-SERVER = os.getenv("DB_SERVER", "localhost")
+DB_PROVIDER = os.getenv("DB_PROVIDER", "sqlserver").strip().lower()
+DB_DRIVER = os.getenv("DB_DRIVER", "")
+DB_SERVER = os.getenv("DB_SERVER", "localhost")
+DB_PORT = os.getenv("DB_PORT", "")
 DB_USERNAME = os.getenv("DB_USERNAME", "")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DATABASE = os.getenv("DATABASE", "KnowledgeBaseDB")
@@ -19,19 +21,42 @@ ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 17 for SQL Server")
 _ENGINE = None
 
 
-def get_connection_url() -> URL:
+def _build_sqlserver_url() -> URL:
+    drivername = DB_DRIVER or "mssql+pyodbc"
     query = {"driver": ODBC_DRIVER}
     if not DB_USERNAME and not DB_PASSWORD:
         query["trusted_connection"] = "yes"
 
     return URL.create(
-        DB_DRIVER,
+        drivername,
         username=DB_USERNAME or None,
         password=DB_PASSWORD or None,
-        host=SERVER,
+        host=DB_SERVER,
+        port=int(DB_PORT) if DB_PORT else None,
         database=DATABASE,
         query=query,
     )
+
+
+def _build_postgres_url() -> URL:
+    drivername = DB_DRIVER or "postgresql+psycopg"
+    return URL.create(
+        drivername,
+        username=DB_USERNAME or None,
+        password=DB_PASSWORD or None,
+        host=DB_SERVER,
+        port=int(DB_PORT) if DB_PORT else None,
+        database=DATABASE,
+    )
+
+
+def get_connection_url() -> URL:
+    if DB_PROVIDER == "sqlserver":
+        return _build_sqlserver_url()
+    if DB_PROVIDER == "postgres":
+        return _build_postgres_url()
+
+    raise ValueError(f"Unsupported DB_PROVIDER: {DB_PROVIDER}")
 
 
 def get_engine():
