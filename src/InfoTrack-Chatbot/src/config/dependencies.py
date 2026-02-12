@@ -7,7 +7,7 @@ from application.use_cases.chatbot_use_case import ChatbotUseCase
 from application.use_cases.faq_use_case import FaqUseCase
 from config.database import get_db
 from infrastructure.llm.factory import build_llm_provider
-from infrastructure.repositories.factory import build_faq_repository
+from infrastructure.repositories.factory import build_chat_history_store, build_faq_repository
 from infrastructure.vector.factory import build_vector_store
 
 
@@ -21,9 +21,13 @@ def get_llm_provider():
     return build_llm_provider()
 
 
-@lru_cache
-def get_chatbot_use_case() -> ChatbotUseCase:
-    return ChatbotUseCase(llm_provider=get_llm_provider(), vector_store=get_vector_store())
+def get_chatbot_use_case(db: Session = Depends(get_db)) -> ChatbotUseCase:
+    chat_history_store = build_chat_history_store(db)
+    return ChatbotUseCase(
+        llm_provider=get_llm_provider(),
+        vector_store=get_vector_store(),
+        chat_history_store=chat_history_store,
+    )
 
 
 def get_faq_use_case(db: Session = Depends(get_db)) -> FaqUseCase:

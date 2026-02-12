@@ -24,8 +24,8 @@ class FakeLogger:
 
 
 class FakeChatbotUseCase:
-    def answer_message(self, message: str) -> str:
-        return f"echo:{message}"
+    def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
+        return {"conversation_id": conversation_id or "conv-1", "answer": f"echo:{message}"}
 
     def query_context(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
         return [
@@ -41,6 +41,9 @@ class FakeChatbotUseCase:
 
     def get_document_by_id(self, document_id: str) -> list[dict]:
         return [{"id_faq": document_id, "pregunta": "p", "respuesta": "r", "ultima_modificacion": "2026-01-01"}]
+
+    def get_conversation_history(self, conversation_id: str, limit: int = 20) -> list[dict]:
+        return [{"role": "user", "content": "hola", "created_at": "2026-01-01T00:00:00+00:00"}]
 
     def is_llm_available(self) -> bool:
         return True
@@ -63,9 +66,10 @@ def test_chatbot_ping():
 
 def test_chatbot_message():
     client = create_test_client()
-    payload = {"historial": [], "mensaje": "hola"}
+    payload = {"historial": [], "mensaje": "hola", "conversation_id": "conv-xyz"}
     response = client.post("/chatbot/", json=payload)
     assert response.status_code == 200
+    assert response.json()["conversation_id"] == "conv-xyz"
     assert response.json()["respuesta_bot"] == "echo:hola"
 
 
@@ -87,6 +91,13 @@ def test_chatbot_get_document_by_id():
     response = client.get("/chatbot/document/42")
     assert response.status_code == 200
     assert response.json()[0]["id_faq"] == "42"
+
+
+def test_chatbot_get_conversation_messages():
+    client = create_test_client()
+    response = client.get("/chatbot/conversations/conv-1/messages")
+    assert response.status_code == 200
+    assert response.json()[0]["role"] == "user"
 
 
 def test_chatbot_provider_check():

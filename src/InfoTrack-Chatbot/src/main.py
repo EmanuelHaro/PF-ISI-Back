@@ -3,6 +3,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from config.database import create_db_and_tables
+from models.chat_message import ChatMessage  # noqa: F401
+from models.faq import FAQ  # noqa: F401
 from routes.faq import faq_router
 from routes.chatbot import chatbot_router
 from services.logging_service import get_logging_service

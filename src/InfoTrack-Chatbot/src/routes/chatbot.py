@@ -22,17 +22,21 @@ async def chat_with_bot(
     logger.info(f"Mensaje recibido: {request.mensaje}")
 
     try:
-        respuesta_bot = use_case.answer_message(request.mensaje)
-        logger.info(f"Respuesta generada por el bot: {respuesta_bot}")
+        chat_result = use_case.answer_message(
+            request.mensaje,
+            conversation_id=request.conversation_id,
+        )
+        logger.info(f"Respuesta generada por el bot: {chat_result['answer']}")
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error al generar la respuesta del bot: {e}")
         raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
-    logger.info(f"Respuesta del bot enviada al cliente: {respuesta_bot}")
+    logger.info(f"Respuesta del bot enviada al cliente: {chat_result['answer']}")
 
     return {
+        "conversation_id": chat_result["conversation_id"],
         "mensaje_recibido": request.mensaje,
-        "respuesta_bot": respuesta_bot
+        "respuesta_bot": chat_result["answer"],
     }
 
 
@@ -86,6 +90,20 @@ async def get_document_by_id(
 
     logger.debug(f"Documento obtenido: {faq}")
     return faq
+
+@chatbot_router.get("/conversations/{conversation_id}/messages", tags=["Chatbot"], name="Obtener historial de conversación", description="Obtiene el historial reciente de una conversación por ID.")
+async def get_conversation_messages(
+    conversation_id: str,
+    limit: int = 20,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+) -> list[dict]:
+    logger.info(f"Fetching conversation history for conversation_id={conversation_id} limit={limit}")
+    try:
+        return use_case.get_conversation_history(conversation_id=conversation_id, limit=limit)
+    except Exception as e: # pylint: disable=broad-except
+        logger.error(f"Error while fetching conversation history: {e}")
+        raise HTTPException(status_code=500, detail="Error while fetching conversation history.") from e
 
 @chatbot_router.get("/ping", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
 async def ping_chatbot():
