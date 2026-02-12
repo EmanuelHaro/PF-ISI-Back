@@ -1,0 +1,78 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: infotrack-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      SA_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $$SA_PASSWORD -C -Q \"SELECT 1\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  sql-init:
+    image: mcr.microsoft.com/mssql-tools
+    container_name: infotrack-sql-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      SA_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
+      BACKEND_DB_NAME: ${BACKEND_DB_NAME:-InfoTrackDB}
+      CHATBOT_DB_NAME: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "/opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P $$SA_PASSWORD -Q \"
+      IF DB_ID('$$BACKEND_DB_NAME') IS NULL CREATE DATABASE [$$BACKEND_DB_NAME];
+      IF DB_ID('$$CHATBOT_DB_NAME') IS NULL CREATE DATABASE [$$CHATBOT_DB_NAME];
+      \""
+    restart: "no"
+
+  backend-net:
+    build:
+      context: ./src/InfoTrack-Back
+      dockerfile: Dockerfile
+    container_name: infotrack-backend-net
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:-ChangeThis_123!};TrustServerCertificate=True;Encrypt=False;
+    ports:
+      - "5132:8080"
+    depends_on:
+      sql-init:
+        condition: service_completed_successfully
+
+  chatbot-api:
+    build:
+      context: ./src/InfoTrack-Chatbot
+      dockerfile: Dockerfile
+    container_name: infotrack-chatbot-api
+    environment:
+      DB_DRIVER: mssql+pyodbc
+      DB_SERVER: sqlserver
+      DB_PORT: 1433
+      DB_USERNAME: sa
+      DB_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
+      DATABASE: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
+      ODBC_DRIVER: ODBC Driver 18 for SQL Server
+      CHROMA_PATH: /app/src/chroma
+      CHATBOT_HOST: 0.0.0.0
+      CHATBOT_PORT: 8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - chroma_data:/app/src/chroma
+    depends_on:
+      sql-init:
+        condition: service_completed_successfully
+
+volumes:
+  sqlserver_data:
+  chroma_data:
