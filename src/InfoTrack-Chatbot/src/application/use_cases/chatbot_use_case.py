@@ -17,7 +17,7 @@ class ChatbotUseCase:
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
 
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
-        conversation_id = conversation_id or str(uuid4())
+        conversation_id = conversation_id or self.create_conversation()
         history = self.chat_history_store.get_recent(conversation_id=conversation_id, limit=10)
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
@@ -49,6 +49,9 @@ class ChatbotUseCase:
         self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=answer)
 
         return {"conversation_id": conversation_id, "answer": answer}
+
+    def create_conversation(self) -> str:
+        return str(uuid4())
 
     def query_context(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
         return self.vector_store.query(query=query, retrieve_quantity=retrieve_quantity, metadata_filter=metadata_filter)

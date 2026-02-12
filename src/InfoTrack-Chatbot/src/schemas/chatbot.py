@@ -24,3 +24,7 @@ class ChatResponse(BaseModel):
 
 class QueryRequest(BaseModel):
     metadata_filter: Optional[dict] = None
+
+
+class ConversationResponse(BaseModel):
+    conversation_id: str

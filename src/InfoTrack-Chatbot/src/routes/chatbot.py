@@ -2,10 +2,13 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from application.use_cases.chatbot_use_case import ChatbotUseCase
 from config.dependencies import get_chatbot_use_case
-from schemas.chatbot import ChatRequest, ChatResponse, QueryRequest
+from schemas.chatbot import ChatRequest, ChatResponse, ConversationResponse, QueryRequest
 from services.logging_service import LoggingService, get_logging_service
 
 chatbot_router = APIRouter(prefix="/chatbot")
+
+def _build_chat_response(request: ChatRequest, use_case: ChatbotUseCase) -> dict:
+    return use_case.answer_message(request.mensaje, conversation_id=request.conversation_id)
 
 # Ruta para interactuar con el chatbot
 @chatbot_router.post("/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
@@ -22,16 +25,44 @@ async def chat_with_bot(
     logger.info(f"Mensaje recibido: {request.mensaje}")
 
     try:
-        chat_result = use_case.answer_message(
-            request.mensaje,
-            conversation_id=request.conversation_id,
-        )
+        chat_result = _build_chat_response(request, use_case)
         logger.info(f"Respuesta generada por el bot: {chat_result['answer']}")
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error al generar la respuesta del bot: {e}")
         raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
     logger.info(f"Respuesta del bot enviada al cliente: {chat_result['answer']}")
+
+    return {
+        "conversation_id": chat_result["conversation_id"],
+        "mensaje_recibido": request.mensaje,
+        "respuesta_bot": chat_result["answer"],
+    }
+
+
+@chatbot_router.post("/conversations", response_model=ConversationResponse, tags=["Chatbot"], name="Crear conversación", description="Crea una nueva conversación y devuelve su ID.")
+async def create_conversation(
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    conversation_id = use_case.create_conversation()
+    logger.info(f"Created new conversation: {conversation_id}")
+    return {"conversation_id": conversation_id}
+
+
+@chatbot_router.post("/messages", response_model=ChatResponse, tags=["Chatbot"], name="Enviar mensaje", description="Endpoint canónico para enviar mensajes al chatbot.")
+async def chat_with_bot_messages(
+    request: ChatRequest,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    logger.info(f"Mensaje recibido en /messages: {request.mensaje}")
+
+    try:
+        chat_result = _build_chat_response(request, use_case)
+    except Exception as e: # pylint: disable=broad-except
+        logger.error(f"Error al generar la respuesta del bot en /messages: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
     return {
         "conversation_id": chat_result["conversation_id"],
