@@ -1,4 +1,5 @@
 from uuid import uuid4
+from time import perf_counter
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -17,15 +18,25 @@ class ChatbotUseCase:
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
 
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
+        start_total = perf_counter()
         conversation_id = conversation_id or self.create_conversation()
         history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=10, offset=0)
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
+        start_retrieval = perf_counter()
         context = self.vector_store.query(
             query=message,
             retrieve_quantity=3,
             metadata_filter={"type": "faq"},
         )
+        retrieval_ms = int((perf_counter() - start_retrieval) * 1000)
+
+        sources = []
+        for item in context:
+            source_id = item.get("id_faq")
+            if source_id is not None:
+                sources.append(str(source_id))
+        sources = list(dict.fromkeys(sources))
 
         question_with_history = message
         if history_text:
@@ -42,13 +53,23 @@ class ChatbotUseCase:
                 "question": question_with_history,
             }
         )
+        start_inference = perf_counter()
         model_output = self.llm_provider.generate(str(prompt_with_data))
+        inference_ms = int((perf_counter() - start_inference) * 1000)
         answer = StrOutputParser().invoke(model_output)
+        latency_ms = int((perf_counter() - start_total) * 1000)
 
         self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
         self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=answer)
 
-        return {"conversation_id": conversation_id, "answer": answer}
+        return {
+            "conversation_id": conversation_id,
+            "answer": answer,
+            "sources": sources,
+            "latency_ms": latency_ms,
+            "retrieval_ms": retrieval_ms,
+            "inference_ms": inference_ms,
+        }
 
     def create_conversation(self) -> str:
         return str(uuid4())

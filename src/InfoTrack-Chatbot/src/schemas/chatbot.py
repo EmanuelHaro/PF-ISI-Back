@@ -19,6 +19,10 @@ class ChatResponse(BaseModel):
     conversation_id: str
     mensaje_recibido: str
     respuesta_bot: str
+    sources: List[str] = Field(default_factory=list)
+    latency_ms: Optional[int] = None
+    retrieval_ms: Optional[int] = None
+    inference_ms: Optional[int] = None
     # full_history: List[Message]  # El historial actualizado (incluye el nuevo mensaje y la respuesta del bot)
 
 
