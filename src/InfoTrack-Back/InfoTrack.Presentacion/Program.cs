@@ -21,8 +21,7 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.json");
-var secretKey = builder.Configuration.GetSection("JwtConfig").GetSection("key").ToString();
+var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key") ?? "dev-super-secret-key-change-me";
 var keyBytes = Encoding.UTF8.GetBytes(secretKey);
 
 
@@ -112,6 +111,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseCors("nuevaPolitica");
+
+app.MapGet("/", () => Results.Redirect("/swagger"));
 
 app.MapControllers();
 

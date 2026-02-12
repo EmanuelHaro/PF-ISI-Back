@@ -43,6 +43,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:-ChangeThis_123!};TrustServerCertificate=True;Encrypt=False;
+      JwtConfig__key: ${JWT_SECRET_KEY:-dev-super-secret-key-change-me}
     ports:
       - "5132:8080"
     depends_on:
