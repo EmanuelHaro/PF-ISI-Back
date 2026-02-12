@@ -1,3 +1,7 @@
+# Ignore certificates
+*.crt
+*.pem
+
 # Ignore Python project files
 chroma/
 _temp/

@@ -1,0 +1,56 @@
+services:
+  chatbot-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: infotrack-chatbot-api
+    ports:
+      - "8080:8080"
+    environment:
+      DB_PROVIDER: ${DB_PROVIDER:-postgres}
+      DB_DRIVER: ${DB_DRIVER:-postgresql+psycopg}
+      DB_SERVER: ${DB_SERVER:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DATABASE: ${DATABASE:-infotrack_chatbot}
+      VECTOR_PROVIDER: ${VECTOR_PROVIDER:-chroma}
+      CHROMA_PATH: ${CHROMA_PATH:-/app/src/chroma}
+      COLLECTION_NAME: ${COLLECTION_NAME:-faqs}
+      TEXT_EMBEDDING_MODEL: ${TEXT_EMBEDDING_MODEL:-nomic-embed-text}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      CHATBOT_HOST: 0.0.0.0
+      CHATBOT_PORT: 8080
+    volumes:
+      - ./chroma:/app/src/chroma
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/api/v1/ping/').read()\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: infotrack-chatbot-postgres
+    environment:
+      POSTGRES_DB: ${DATABASE:-infotrack_chatbot}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DATABASE:-infotrack_chatbot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

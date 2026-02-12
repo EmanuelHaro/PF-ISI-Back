@@ -1,12 +1,13 @@
 .git
 .gitignore
-.venv
 .pytest_cache
+.venv
 __pycache__
 *.pyc
 *.pyo
 *.pyd
 *.log
+.env
 chroma
 rags-curso
 test

@@ -1,0 +1,46 @@
+[project]
+name = "infotrack-chatbot"
+version = "0.1.0"
+description = "InfoTrack chatbot API (FastAPI + SQL Server + Chroma + Ollama)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "chromadb>=1.0.15",
+  "fastapi>=0.115.0,<1.0.0",
+  "langchain-chroma>=0.2.6",
+  "langchain-community>=0.3.0",
+  "langchain-core>=0.3.0",
+  "langchain-ollama>=0.3.0",
+  "ollama>=0.5.0",
+  "openai>=1.40.0",
+  "psycopg[binary]>=3.2.0",
+  "pydantic>=2.9.0",
+  "pyodbc>=5.1.0",
+  "python-dotenv>=1.0.1",
+  "sqlalchemy>=2.0.35",
+  "sqlmodel>=0.0.22",
+  "starlette>=0.39.0",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+rags = [
+  "beautifulsoup4>=4.12.0",
+  "flask>=3.0.0",
+  "langchain>=0.3.0",
+  "langchain-text-splitters>=0.3.0",
+  "werkzeug>=3.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
