@@ -1,5 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
+from fastapi.responses import StreamingResponse
 
+from application.streaming.sse import build_chat_sse_events, format_sse_event
 from application.use_cases.chatbot_use_case import ChatbotUseCase
 from config.dependencies import get_chatbot_use_case
 from schemas.chatbot import ChatRequest, ChatResponse, ConversationResponse, QueryRequest
@@ -73,6 +75,46 @@ async def chat_with_bot_messages(
         raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
     return _to_chat_response_payload(request, chat_result)
+
+
+@chatbot_router.post(
+    "/messages/stream",
+    tags=["Chatbot"],
+    name="Enviar mensaje con streaming SSE",
+    description="Envía un mensaje al chatbot y responde en streaming SSE con eventos token/metadata/done.",
+)
+async def chat_with_bot_messages_stream(
+    request: ChatRequest,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    logger.info(f"Mensaje recibido en /messages/stream: {request.mensaje}")
+
+    try:
+        chat_result = _build_chat_response(request, use_case)
+    except Exception as e:  # pylint: disable=broad-except
+        detail = f"Error al generar la respuesta del bot: {e}"
+        logger.error(f"Error al generar la respuesta del bot en /messages/stream: {e}")
+
+        def error_events():
+            yield format_sse_event("error", {"detail": detail})
+            yield format_sse_event("done", {"status": "failed"})
+
+        return StreamingResponse(error_events(), media_type="text/event-stream")
+
+    metadata = {
+        "conversation_id": chat_result["conversation_id"],
+        "sources": chat_result.get("sources", []),
+        "latency_ms": chat_result.get("latency_ms"),
+        "retrieval_ms": chat_result.get("retrieval_ms"),
+        "inference_ms": chat_result.get("inference_ms"),
+    }
+
+    return StreamingResponse(
+        build_chat_sse_events(chat_result["answer"], metadata=metadata),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @chatbot_router.post("/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")

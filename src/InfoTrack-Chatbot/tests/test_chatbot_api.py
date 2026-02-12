@@ -28,7 +28,14 @@ class FakeChatbotUseCase:
         return "conv-new"
 
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
-        return {"conversation_id": conversation_id or "conv-1", "answer": f"echo:{message}"}
+        return {
+            "conversation_id": conversation_id or "conv-1",
+            "answer": f"echo:{message}",
+            "sources": ["faq-1"],
+            "latency_ms": 12,
+            "retrieval_ms": 4,
+            "inference_ms": 8,
+        }
 
     def query_context(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
         return [
@@ -87,6 +94,22 @@ def test_chatbot_message_canonical_endpoint():
     assert response.status_code == 200
     assert response.json()["conversation_id"] == "conv-1"
     assert response.json()["respuesta_bot"] == "echo:hola 2"
+
+
+def test_chatbot_message_streaming_endpoint():
+    client = create_test_client()
+    payload = {"historial": [], "mensaje": "hola stream", "conversation_id": "conv-stream"}
+
+    with client.stream("POST", "/chatbot/messages/stream", json=payload) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        stream_text = "".join(chunk for chunk in response.iter_text())
+
+    assert "event: token" in stream_text
+    assert "event: metadata" in stream_text
+    assert "\"conversation_id\": \"conv-stream\"" in stream_text
+    assert "\"sources\": [\"faq-1\"]" in stream_text
+    assert "event: done" in stream_text
 
 
 def test_create_conversation():
