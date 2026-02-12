@@ -1,6 +1,13 @@
+import os
 from logging.config import dictConfig
 
+_LOGGING_CONFIGURED = False
+
 def setup_logging():
+    global _LOGGING_CONFIGURED
+    if _LOGGING_CONFIGURED:
+        return
+
     logging_config = {
         "version": 1,
         "disable_existing_loggers": False,
@@ -37,7 +44,8 @@ def setup_logging():
             }
         },
     }
-    dictConfig(logging_config)
+    log_file = logging_config["handlers"]["file"]["filename"]
+    os.makedirs(os.path.dirname(log_file), exist_ok=True)
 
-# Initialize the logging configuration when the module is imported
-setup_logging()
+    dictConfig(logging_config)
+    _LOGGING_CONFIGURED = True

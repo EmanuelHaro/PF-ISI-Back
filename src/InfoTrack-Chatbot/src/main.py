@@ -1,14 +1,11 @@
+import os
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from models.faq import FAQ  # Importar el modelo FAQ
-from config.database import engine
+from config.database import create_db_and_tables
 from routes.faq import faq_router
 from routes.chatbot import chatbot_router
 from services.logging_service import get_logging_service
-
-# Crear la tabla en la base de datos
-FAQ.metadata.create_all(bind=engine)
 
 app = FastAPI(root_path="/api/v1",
                 title="API de Base de Conocimientos y Chatbot",
@@ -35,6 +32,10 @@ app.add_middleware(
 app.include_router(faq_router)
 app.include_router(chatbot_router)
 
+@app.on_event("startup")
+def on_startup():
+    create_db_and_tables()
+
 # Middleware to log each incoming request
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
@@ -52,5 +53,16 @@ def ping():
 
 if __name__ == "__main__":
     import uvicorn
-    # uvicorn.run("main:app", host="192.168.1.14", port=8080, reload=True)
-    uvicorn.run("main:app", host="192.168.1.14", port=8080, reload=True, ssl_certfile="./certs/cert.pem", ssl_keyfile="./certs/key.pem")
+    host = os.getenv("CHATBOT_HOST", "0.0.0.0")
+    port = int(os.getenv("CHATBOT_PORT", "8080"))
+    ssl_certfile = os.getenv("SSL_CERTFILE")
+    ssl_keyfile = os.getenv("SSL_KEYFILE")
+
+    uvicorn.run(
+        "main:app",
+        host=host,
+        port=port,
+        reload=True,
+        ssl_certfile=ssl_certfile,
+        ssl_keyfile=ssl_keyfile,
+    )
