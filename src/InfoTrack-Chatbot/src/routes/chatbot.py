@@ -1,54 +1,203 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from fastapi.responses import StreamingResponse
 
-from schemas.chatbot import ChatRequest, ChatResponse, QueryRequest
-from services.ChatbotService import ChatbotService
+from application.streaming.sse import build_chat_sse_events, format_sse_event
+from application.use_cases.chatbot_use_case import ChatbotUseCase
+from config.dependencies import get_chatbot_use_case
+from schemas.chatbot import ChatRequest, ChatResponse, ConversationResponse, QueryRequest
+from services.logging_service import LoggingService, get_logging_service
 
-from config.chroma_db import query_vector_db, get_faqs_by_id_from_db
+chatbot_router = APIRouter(prefix="/chatbot")
 
-chatbot_router = APIRouter()
+def _build_chat_response(request: ChatRequest, use_case: ChatbotUseCase) -> dict:
+    return use_case.answer_message(request.mensaje, conversation_id=request.conversation_id)
 
-chatbot_service = ChatbotService()
+
+def _to_chat_response_payload(request: ChatRequest, chat_result: dict) -> dict:
+    return {
+        "conversation_id": chat_result["conversation_id"],
+        "mensaje_recibido": request.mensaje,
+        "respuesta_bot": chat_result["answer"],
+        "sources": chat_result.get("sources", []),
+        "latency_ms": chat_result.get("latency_ms"),
+        "retrieval_ms": chat_result.get("retrieval_ms"),
+        "inference_ms": chat_result.get("inference_ms"),
+    }
 
 # Ruta para interactuar con el chatbot
-@chatbot_router.post("/chatbot/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
-async def chat_with_bot(request: ChatRequest):
+@chatbot_router.post("/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
+async def chat_with_bot(
+    request: ChatRequest,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
     """
     Esta ruta maneja la interacción con el chatbot. El frontend puede enviar
     el historial de la conversación y el mensaje actual del usuario.
     """
 
-    print("Mensaje recibido: " + request.mensaje)
+    logger.info(f"Mensaje recibido: {request.mensaje}")
 
     try:
-        respuesta_bot = chatbot_service.send_message(request.mensaje)
+        chat_result = _build_chat_response(request, use_case)
+        logger.info(f"Respuesta generada por el bot: {chat_result['answer']}")
     except Exception as e: # pylint: disable=broad-except
-        raise HTTPException(status_code=500, detail="Error al generar la respuesta del bot.") from e
+        logger.error(f"Error al generar la respuesta del bot: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
-    print("Respuesta del bot: " + respuesta_bot)
+    logger.info(f"Respuesta del bot enviada al cliente: {chat_result['answer']}")
 
-    return {
-        "mensaje_recibido": request.mensaje,
-        "respuesta_bot": respuesta_bot
+    return _to_chat_response_payload(request, chat_result)
+
+
+@chatbot_router.post("/conversations", response_model=ConversationResponse, tags=["Chatbot"], name="Crear conversación", description="Crea una nueva conversación y devuelve su ID.")
+async def create_conversation(
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    conversation_id = use_case.create_conversation()
+    logger.info(f"Created new conversation: {conversation_id}")
+    return {"conversation_id": conversation_id}
+
+
+@chatbot_router.post("/messages", response_model=ChatResponse, tags=["Chatbot"], name="Enviar mensaje", description="Endpoint canónico para enviar mensajes al chatbot.")
+async def chat_with_bot_messages(
+    request: ChatRequest,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    logger.info(f"Mensaje recibido en /messages: {request.mensaje}")
+
+    try:
+        chat_result = _build_chat_response(request, use_case)
+    except Exception as e: # pylint: disable=broad-except
+        logger.error(f"Error al generar la respuesta del bot en /messages: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
+
+    return _to_chat_response_payload(request, chat_result)
+
+
+@chatbot_router.post(
+    "/messages/stream",
+    tags=["Chatbot"],
+    name="Enviar mensaje con streaming SSE",
+    description="Envía un mensaje al chatbot y responde en streaming SSE con eventos token/metadata/done.",
+)
+async def chat_with_bot_messages_stream(
+    request: ChatRequest,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    logger.info(f"Mensaje recibido en /messages/stream: {request.mensaje}")
+
+    try:
+        chat_result = _build_chat_response(request, use_case)
+    except Exception as e:  # pylint: disable=broad-except
+        detail = f"Error al generar la respuesta del bot: {e}"
+        logger.error(f"Error al generar la respuesta del bot en /messages/stream: {e}")
+
+        def error_events():
+            yield format_sse_event("error", {"detail": detail})
+            yield format_sse_event("done", {"status": "failed"})
+
+        return StreamingResponse(error_events(), media_type="text/event-stream")
+
+    metadata = {
+        "conversation_id": chat_result["conversation_id"],
+        "sources": chat_result.get("sources", []),
+        "latency_ms": chat_result.get("latency_ms"),
+        "retrieval_ms": chat_result.get("retrieval_ms"),
+        "inference_ms": chat_result.get("inference_ms"),
     }
 
-@chatbot_router.post("/chatbot/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
-async def query_db(query: str, retrieve_quantity: int = None, filter_metadata: QueryRequest = None) -> list[dict]:
+    return StreamingResponse(
+        build_chat_sse_events(chat_result["answer"], metadata=metadata),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@chatbot_router.post("/query", tags=["Chatbot"], name="Consulta en la base de datos de vectores", description="Realiza una consulta en la base de datos de vectores.")
+async def query_db(
+    query: str,
+    retrieve_quantity: int = None,
+    filter_metadata: QueryRequest | None = None,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+) -> list[dict]:
     """
     Realiza una consulta en la base de datos de vectores.
     """
-    print("Query: " + query)
-    print("Retrieve quantity: " + str(retrieve_quantity))
-    print("Metadata filter: " + str(filter_metadata.metadata_filter))
+    logger.info("Iniciando consulta en la base de datos de vectores.")
+    logger.info(f"Query: {query}")
+    logger.info(f"Retrieve quantity: {retrieve_quantity}")
+    metadata_filter = filter_metadata.metadata_filter if filter_metadata else None
+    logger.info(f"Metadata filter: {metadata_filter}")
 
-    results = query_vector_db(query, retrieve_quantity, filter_metadata.metadata_filter)
+    try:
+        results = use_case.query_context(query, retrieve_quantity, metadata_filter)
+        logger.info(f"Consulta completada con éxito. Resultados obtenidos: {len(results)}")
+    except Exception as e: # pylint: disable=broad-except
+        logger.error(f"Error durante la consulta en la base de datos de vectores: {e}")
+        raise HTTPException(status_code=500, detail="Error durante la consulta en la base de datos de vectores.") from e
 
     for res in results:
-        print(res)
+        logger.debug(f"Resultado: {res}")
     return results
 
-@chatbot_router.get("/chatbot/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
-async def get_document_by_id(document_id: str) -> list[dict]:
+
+@chatbot_router.get("/document/{document_id}", tags=["Chatbot"], name="Consultar un documento por ID en la base de datos", description="Consulta un documento por ID en la base de datos.")
+async def get_document_by_id(
+    document_id: str,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+) -> list[dict]:
     """
     Consulta un documento por ID en la base de datos.
     """
-    return get_faqs_by_id_from_db(document_id)
+    logger.info("Iniciando consulta de documento por ID.")
+    logger.info(f"Document ID: {document_id}")
+
+    try:
+        faq = use_case.get_document_by_id(document_id)
+        logger.info("Consulta de documento completada con éxito.")
+    except Exception as e: # pylint: disable=broad-except
+        logger.error(f"Error durante la consulta del documento por ID: {e}")
+        raise HTTPException(status_code=500, detail="Error durante la consulta del documento por ID.") from e
+
+    logger.debug(f"Documento obtenido: {faq}")
+    return faq
+
+@chatbot_router.get("/conversations/{conversation_id}/messages", tags=["Chatbot"], name="Obtener historial de conversación", description="Obtiene el historial reciente de una conversación por ID.")
+async def get_conversation_messages(
+    conversation_id: str,
+    limit: int = 20,
+    offset: int = 0,
+    use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+) -> list[dict]:
+    logger.info(
+        f"Fetching conversation history for conversation_id={conversation_id} limit={limit} offset={offset}"
+    )
+    try:
+        return use_case.get_conversation_history(conversation_id=conversation_id, limit=limit, offset=offset)
+    except Exception as e: # pylint: disable=broad-except
+        logger.error(f"Error while fetching conversation history: {e}")
+        raise HTTPException(status_code=500, detail="Error while fetching conversation history.") from e
+
+@chatbot_router.get("/ping", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
+async def ping_chatbot():
+    """
+    Verifica que el chatbot está en línea.
+    """
+    return {"ping": "pong"}
+
+@chatbot_router.get("/ollama/check", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
+async def ollama_check(use_case: ChatbotUseCase = Depends(get_chatbot_use_case)):
+    """
+    Verifica que el servicio de Ollama está en línea.
+    """
+    if use_case.is_llm_available():
+        return {"state": "running"}
+
+    return {"state": "not running"}

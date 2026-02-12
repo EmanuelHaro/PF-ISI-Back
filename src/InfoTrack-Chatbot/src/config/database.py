@@ -1,40 +1,84 @@
 import os
 
-import sqlalchemy
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
-from sqlmodel import SQLModel, create_engine
+from sqlalchemy.engine import URL
+from sqlmodel import create_engine
+from dotenv import load_dotenv
 
-# Configuración de la base de datos (env-first)
-DB_DRIVER = os.getenv("DB_DRIVER", "mssql+pyodbc")
+# Load environment variables from .env file
+load_dotenv()
+
+# Configuracion de la base de datos
+DB_PROVIDER = os.getenv("DB_PROVIDER", "sqlserver").strip().lower()
+DB_DRIVER = os.getenv("DB_DRIVER", "")
 DB_SERVER = os.getenv("DB_SERVER", "localhost")
-DB_PORT = os.getenv("DB_PORT", "1433")
-DB_USERNAME = os.getenv("DB_USERNAME", "sa")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "ChangeThis_123!")
+DB_PORT = os.getenv("DB_PORT", "")
+DB_USERNAME = os.getenv("DB_USERNAME", "")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DATABASE = os.getenv("DATABASE", "KnowledgeBaseDB")
-ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 18 for SQL Server")
+ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 17 for SQL Server")
 
-connection_url = sqlalchemy.engine.URL.create(
-    DB_DRIVER,
-    username=DB_USERNAME,
-    password=DB_PASSWORD,
-    host=DB_SERVER,
-    port=int(DB_PORT) if DB_PORT else None,
-    database=DATABASE,
-    query={"driver": ODBC_DRIVER, "TrustServerCertificate": "yes"},
-)
+_ENGINE = None
 
-engine = create_engine(connection_url)
-meta = SQLModel.metadata
+
+def _build_sqlserver_url() -> URL:
+    drivername = DB_DRIVER or "mssql+pyodbc"
+    query = {"driver": ODBC_DRIVER}
+    if not DB_USERNAME and not DB_PASSWORD:
+        query["trusted_connection"] = "yes"
+
+    return URL.create(
+        drivername,
+        username=DB_USERNAME or None,
+        password=DB_PASSWORD or None,
+        host=DB_SERVER,
+        port=int(DB_PORT) if DB_PORT else None,
+        database=DATABASE,
+        query=query,
+    )
+
+
+def _build_postgres_url() -> URL:
+    drivername = DB_DRIVER or "postgresql+psycopg"
+    return URL.create(
+        drivername,
+        username=DB_USERNAME or None,
+        password=DB_PASSWORD or None,
+        host=DB_SERVER,
+        port=int(DB_PORT) if DB_PORT else None,
+        database=DATABASE,
+    )
+
+
+def get_connection_url() -> URL:
+    if DB_PROVIDER == "sqlserver":
+        return _build_sqlserver_url()
+    if DB_PROVIDER == "postgres":
+        return _build_postgres_url()
+
+    raise ValueError(f"Unsupported DB_PROVIDER: {DB_PROVIDER}")
+
+
+def get_engine():
+    global _ENGINE
+    if _ENGINE is None:
+        _ENGINE = create_engine(get_connection_url(), pool_pre_ping=True)
+    return _ENGINE
+
+# Crear la clase base para los modelos de la base de datos
 Base = declarative_base()
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+# Crear el SessionLocal para las sesiones de base de datos
+SessionLocal = sessionmaker(autocommit=False, autoflush=False)
 
+__all__ = ["SessionLocal", "Session", "get_engine"]
+
+# Crear la base de datos y las tablas
 def create_db_and_tables():
-    SQLModel.metadata.create_all(engine)
-
+    Base.metadata.create_all(bind=get_engine())
 
 def get_db():
-    db = SessionLocal()
+    db = SessionLocal(bind=get_engine())
     try:
         yield db
     finally:
