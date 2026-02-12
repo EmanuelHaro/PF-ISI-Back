@@ -38,7 +38,7 @@ namespace InfoTrack.Aplicacion.Servicio
             _filaRepository = filaRepository;
         }
 
-        public async Task<Turno> AgregarTurnoAFila(double legajo, int tipoDeTramite) 
+        public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite) 
         {
             try
             {
@@ -80,6 +80,8 @@ namespace InfoTrack.Aplicacion.Servicio
                 
                 if (respAddFila==null)
                     throw new TaskCanceledException("No se pudo agregar el turno");
+
+                
 
                 return _mapper.Map<Turno>(turnoCreado);
             }
@@ -198,7 +200,7 @@ namespace InfoTrack.Aplicacion.Servicio
                     throw new TaskCanceledException("No se encontro la fila");
 
                 var eliminarFila = await _CrudFilaVirtualRepositorio.Eliminar(fila.IdFilaVirtual);
-                if (eliminarFila)
+                if (!eliminarFila)
                     throw new TaskCanceledException("No se pudo eliminar la fila");
 
 
@@ -268,6 +270,15 @@ namespace InfoTrack.Aplicacion.Servicio
             return $"{letra}{(int.Parse(numero) + 1).ToString("D2")}";
         }
 
+        public async Task<int> CantidadPersonasAdelanteAsync(int idTurno)
+        {
+            return await _turnoRepository.CantidadPersonasAdelanteAsync(idTurno);
+        }
+
+        public async Task<int> ObtenerEstadoTurno(int idTurno)
+        {
+            return await _turnoRepository.ObtenerEstadoTurno(idTurno);
+        }
     }
     
 }

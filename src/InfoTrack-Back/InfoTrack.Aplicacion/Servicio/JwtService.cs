@@ -28,7 +28,7 @@ namespace InfoTrack.Aplicacion.Servicio
             _usuarioServicio = usuarioServicio;
         }
 
-        public async Task<string> Validar(Usuario request)
+        public async Task<string> LogIn(Usuario request)
         {
             try
             {
@@ -50,7 +50,7 @@ namespace InfoTrack.Aplicacion.Servicio
                     var tokenDescriptor = new SecurityTokenDescriptor
                     {
                         Subject = claims,
-                        Expires = DateTime.UtcNow.AddMinutes(30),
+                        Expires = DateTime.UtcNow.AddMinutes(2),
                         SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256Signature)
                     };
 
@@ -69,9 +69,33 @@ namespace InfoTrack.Aplicacion.Servicio
             {
                 throw;
             }
-
-
             
         }
+        public async Task<bool> ValidarToken(string token)
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var keyBytes = Encoding.ASCII.GetBytes(secretKey);
+
+            try
+            {
+                tokenHandler.ValidateToken(token, new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+                    ValidateIssuer = false,
+                    ValidateAudience = false,
+                    ClockSkew = TimeSpan.Zero
+                }, out SecurityToken validatedToken);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+
+        
     }
 }

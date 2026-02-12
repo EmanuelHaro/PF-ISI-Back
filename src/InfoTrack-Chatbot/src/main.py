@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI#, HTTPException, Depends, APIRouter
 
 from models.faq import FAQ  # Importar el modelo FAQ
@@ -27,4 +29,6 @@ def ping():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="192.168.1.14", port=8080, reload=True)
+    host = os.getenv("CHATBOT_HOST", "0.0.0.0")
+    port = int(os.getenv("CHATBOT_PORT", "8080"))
+    uvicorn.run("main:app", host=host, port=port, reload=True)

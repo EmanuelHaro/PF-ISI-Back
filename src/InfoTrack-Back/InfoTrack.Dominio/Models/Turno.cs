@@ -13,16 +13,16 @@ namespace InfoTrack.Dominio.Models
 
 
         public string NombreTurno { get; set; }
-        public double Legajo { get; set; }
+        public double? Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }
 
 
         public int IdEstadoTurno { get; set; }
-        public virtual EstadoTurnoDTO? EstadoTurno { get; set; }
+        public virtual EstadoTurno? EstadoTurno { get; set; }
 
         public int IdTramite { get; set; }
-        public virtual TramiteDTO? Tramite { get; set; }
+        public virtual Tramite? Tramite { get; set; }
 
         //public int IdUsuario { get; set; }
         //public virtual UsuarioDTO? Usuario { get; set; }

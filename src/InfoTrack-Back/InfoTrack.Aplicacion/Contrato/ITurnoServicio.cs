@@ -15,7 +15,7 @@ namespace InfoTrack.Services.Contrato
         Task<IEnumerable<Turno>> ObtenerTurnos();
 
         Task<List<Turno>> ObtenerTurnosPendientesAsync();
-        Task<int> CantidadPersonasAdelanteAsync(string numeroTurno);
+        Task<int> CantidadPersonasAdelanteAsync(int idTurno);
         Task<Turno> ObtenerProximoTurnoAsync();
 
 

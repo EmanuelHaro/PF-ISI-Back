@@ -10,7 +10,7 @@ CHROMA_PATH = os.getenv('CHROMA_PATH', 'chroma')
 COLLECTION_NAME = os.getenv('COLLECTION_NAME', 'faqs')
 TEXT_EMBEDDING_MODEL = os.getenv('TEXT_EMBEDDING_MODEL', 'nomic-embed-text')
 
-persistent_client = PersistentClient()
+persistent_client = PersistentClient(path=CHROMA_PATH)
 persistent_client.get_or_create_collection(COLLECTION_NAME)
 
 
