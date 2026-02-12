@@ -6,34 +6,42 @@ from chromadb import PersistentClient
 
 from models.faq import FAQ
 
-CHROMA_PATH = os.getenv('CHROMA_PATH', 'chroma')
-COLLECTION_NAME = os.getenv('COLLECTION_NAME', 'faqs')
-TEXT_EMBEDDING_MODEL = os.getenv('TEXT_EMBEDDING_MODEL', 'nomic-embed-text')
+CHROMA_PATH = os.getenv("CHROMA_PATH", "chroma")
+COLLECTION_NAME = os.getenv("COLLECTION_NAME", "faqs")
+TEXT_EMBEDDING_MODEL = os.getenv("TEXT_EMBEDDING_MODEL", "nomic-embed-text")
 
-persistent_client = PersistentClient()
-persistent_client.get_or_create_collection(COLLECTION_NAME)
+_vector_db = None
+_persistent_client = None
+
+
+def get_persistent_client():
+    global _persistent_client
+    if _persistent_client is None:
+        _persistent_client = PersistentClient()
+        _persistent_client.get_or_create_collection(COLLECTION_NAME)
+    return _persistent_client
 
 
 def get_vector_db():
+    global _vector_db
+    if _vector_db is not None:
+        return _vector_db
+
     embedding = OllamaEmbeddings(model=TEXT_EMBEDDING_MODEL)
 
-    vector_db = Chroma(
-        client=persistent_client,
+    _vector_db = Chroma(
+        client=get_persistent_client(),
         collection_name=COLLECTION_NAME,
         persist_directory=CHROMA_PATH,
         embedding_function=embedding,
-        collection_metadata={"hnsw:space": "cosine"}
+        collection_metadata={"hnsw:space": "cosine"},
     )
-
-    print("Conectado a la Chroma DB en el directorio:", CHROMA_PATH)
-
-    return vector_db
-
-VECTOR_DB = get_vector_db()
+    return _vector_db
 
 def get_faqs_by_id_from_db(faq_id: str):
+    vector_db = get_vector_db()
     # Obtener el FAQ de la base de datos de vectores
-    faqs = VECTOR_DB._collection.get([faq_id]) # pylint: disable=protected-access
+    faqs = vector_db._collection.get([faq_id]) # pylint: disable=protected-access
 
     if len(faqs.get("ids", None)) == 0:
         return []
@@ -56,8 +64,9 @@ def get_faqs_by_id_from_db(faq_id: str):
     return faqs_list
 
 def query_vector_db(query: str, retrieve_quantity: int = None, metadata_filter: dict = None) -> list:
+    vector_db = get_vector_db()
     # Realizar una consulta en la base de datos de vectores
-    faqs = VECTOR_DB.similarity_search(
+    faqs = vector_db.similarity_search(
         query=query,
         k=retrieve_quantity,
         filter=metadata_filter
@@ -84,11 +93,12 @@ def query_vector_db(query: str, retrieve_quantity: int = None, metadata_filter: 
     return faqs_list
 
 async def add_faq_to_db(faq: FAQ):
+    vector_db = get_vector_db()
     # Formatear FAQ para agregarlo a la base de datos de vectores
     faq_text = f"Pregunta: {faq.pregunta} Respuesta: {faq.respuesta}"
 
     # Actualizar la base de datos de vectores
-    VECTOR_DB.aadd_texts(
+    await vector_db.aadd_texts(
         texts=[faq_text],
         ids=[f"{faq.id_faq}"],
         metadatas=[
@@ -101,12 +111,13 @@ async def add_faq_to_db(faq: FAQ):
         ]
     )
 
-def update_faq_in_db(faq: FAQ):
+async def update_faq_in_db(faq: FAQ):
+    vector_db = get_vector_db()
     # Formatear FAQ para agregarlo a la base de datos de vectores
     faq_text = f"Pregunta: {faq.pregunta} Respuesta: {faq.respuesta}"
 
     # Actualizar la base de datos de vectores
-    VECTOR_DB.update_document(
+    vector_db.update_document(
         document_id=f"{faq.id_faq}",
         document=Document(
             page_content=faq_text,
@@ -120,5 +131,6 @@ def update_faq_in_db(faq: FAQ):
     )
 
 async def delete_faq_from_db(faq_id: int):
+    vector_db = get_vector_db()
     # Actualizar la base de datos de vectores
-    VECTOR_DB.adelete(f"{faq_id}")
+    await vector_db.adelete(f"{faq_id}")

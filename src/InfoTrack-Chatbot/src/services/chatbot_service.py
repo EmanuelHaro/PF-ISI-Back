@@ -1,4 +1,4 @@
-from time import time, sleep
+from time import time
 from typing import List
 
 from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
@@ -10,12 +10,7 @@ from langchain_community.chat_message_histories import ChatMessageHistory
 from schemas.chatbot import Message
 from config.chroma_db import query_vector_db
 from services.templates import QA_TEMPLATE_SHORT, QUERY_TEMPLATE
-from services.translation_service import TranslationService
 from services.logging_service import  get_logging_service
-
-
-translation_service = TranslationService()
-
 
 class ChatbotService:
     def __init__(self, model_name: str = "llama3.1:8b"):
@@ -31,12 +26,12 @@ class ChatbotService:
         self.client = Client()
 
     def is_ollama_running(self) -> bool:
-        """Checks if the Ollama model is running by attempting a pull."""
+        """Checks if Ollama is reachable without pulling/downloading models."""
         try:
-            self.client.pull(model=self.model_name)
+            self.client.ps()
             return True
         except Exception as e:
-            self.logger.error(f"Model '{self.model_name}' is not running: {e}")
+            self.logger.error(f"Ollama service is not reachable: {e}")
             return False
 
     def get_model(self):
