@@ -7,11 +7,12 @@ class SqlChatHistoryStore:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_recent(self, conversation_id: str, limit: int = 10) -> list[dict]:
+    def get_messages(self, conversation_id: str, limit: int = 20, offset: int = 0) -> list[dict]:
         records = (
             self.db.query(ChatMessage)
             .filter(ChatMessage.conversation_id == conversation_id)
-            .order_by(ChatMessage.created_at.desc())
+            .order_by(ChatMessage.created_at.asc())
+            .offset(offset)
             .limit(limit)
             .all()
         )
@@ -22,7 +23,7 @@ class SqlChatHistoryStore:
                 "content": record.content,
                 "created_at": record.created_at.isoformat(),
             }
-            for record in reversed(records)
+            for record in records
         ]
 
     def add_message(self, conversation_id: str, role: str, content: str) -> None:

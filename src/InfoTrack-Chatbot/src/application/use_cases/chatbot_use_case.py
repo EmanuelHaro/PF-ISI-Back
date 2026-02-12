@@ -18,7 +18,7 @@ class ChatbotUseCase:
 
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
         conversation_id = conversation_id or self.create_conversation()
-        history = self.chat_history_store.get_recent(conversation_id=conversation_id, limit=10)
+        history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=10, offset=0)
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
         context = self.vector_store.query(
@@ -59,8 +59,8 @@ class ChatbotUseCase:
     def get_document_by_id(self, document_id: str) -> list[dict]:
         return self.vector_store.get_by_id(document_id)
 
-    def get_conversation_history(self, conversation_id: str, limit: int = 20) -> list[dict]:
-        return self.chat_history_store.get_recent(conversation_id=conversation_id, limit=limit)
+    def get_conversation_history(self, conversation_id: str, limit: int = 20, offset: int = 0) -> list[dict]:
+        return self.chat_history_store.get_messages(conversation_id=conversation_id, limit=limit, offset=offset)
 
     def is_llm_available(self) -> bool:
         return self.llm_provider.is_available()

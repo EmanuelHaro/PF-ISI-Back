@@ -126,12 +126,15 @@ async def get_document_by_id(
 async def get_conversation_messages(
     conversation_id: str,
     limit: int = 20,
+    offset: int = 0,
     use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
     logger: LoggingService = Depends(get_logging_service),
 ) -> list[dict]:
-    logger.info(f"Fetching conversation history for conversation_id={conversation_id} limit={limit}")
+    logger.info(
+        f"Fetching conversation history for conversation_id={conversation_id} limit={limit} offset={offset}"
+    )
     try:
-        return use_case.get_conversation_history(conversation_id=conversation_id, limit=limit)
+        return use_case.get_conversation_history(conversation_id=conversation_id, limit=limit, offset=offset)
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error while fetching conversation history: {e}")
         raise HTTPException(status_code=500, detail="Error while fetching conversation history.") from e
