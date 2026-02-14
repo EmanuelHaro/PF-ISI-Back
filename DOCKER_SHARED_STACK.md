@@ -19,6 +19,7 @@ Copiar `.env.example` a `.env` y ajustar:
 - `BACKEND_DB_NAME`
 - `CHATBOT_DB_NAME`
 - `OPENAI_API_KEY` (requerida si usas OpenAI)
+- `ADMIN_USERNAME` / `ADMIN_PASSWORD` (usuario inicial para login en .NET)
 
 Convencion recomendada:
 - `PF-ISI-Back/.env` (no se commitea): fuente unica en dev para:

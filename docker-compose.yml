@@ -27,11 +27,20 @@ services:
       SA_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
       BACKEND_DB_NAME: ${BACKEND_DB_NAME:-InfoTrackDB}
       CHATBOT_DB_NAME: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
     entrypoint: ["/bin/sh", "-c"]
     command: >
       "/opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P $$SA_PASSWORD -Q \"
       IF DB_ID('$$BACKEND_DB_NAME') IS NULL CREATE DATABASE [$$BACKEND_DB_NAME];
       IF DB_ID('$$CHATBOT_DB_NAME') IS NULL CREATE DATABASE [$$CHATBOT_DB_NAME];
+      USE [$$BACKEND_DB_NAME];
+      IF NOT EXISTS (SELECT 1 FROM [Usuario] WHERE [Username] = '$$ADMIN_USERNAME')
+      BEGIN
+        DECLARE @Hash VARCHAR(64) =
+          LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', CONVERT(VARCHAR(MAX), '$$ADMIN_PASSWORD')), 2));
+        INSERT INTO [Usuario] ([Username], [Contraseña]) VALUES ('$$ADMIN_USERNAME', @Hash);
+      END;
       \""
     restart: "no"
 
