@@ -1,16 +1,26 @@
 from domain.ports.faq_repository import FaqRepository
+from domain.ports.faq_vector_sync_repository import FaqVectorSyncRepository
 from domain.ports.vector_store import VectorStore
 from models.faq import FAQ
 
 
 class FaqUseCase:
-    def __init__(self, faq_repository: FaqRepository, vector_store: VectorStore):
+    def __init__(
+        self,
+        faq_repository: FaqRepository,
+        vector_store: VectorStore,
+        sync_repository: FaqVectorSyncRepository,
+    ):
         self.faq_repository = faq_repository
         self.vector_store = vector_store
+        self.sync_repository = sync_repository
 
     async def create_faq(self, pregunta: str, respuesta: str) -> FAQ:
         faq = self.faq_repository.create(pregunta=pregunta, respuesta=respuesta)
-        await self.vector_store.add_faq(faq)
+        try:
+            await self.vector_store.add_faq(faq)
+        except Exception as error:
+            self.sync_repository.enqueue(faq_id=faq.id_faq, action="upsert", error_message=str(error))
         return faq
 
     def list_faqs(self) -> list[FAQ]:
@@ -25,7 +35,10 @@ class FaqUseCase:
             return None
 
         updated = self.faq_repository.update(faq=faq, pregunta=pregunta, respuesta=respuesta)
-        await self.vector_store.update_faq(updated)
+        try:
+            await self.vector_store.update_faq(updated)
+        except Exception as error:
+            self.sync_repository.enqueue(faq_id=updated.id_faq, action="upsert", error_message=str(error))
         return updated
 
     async def delete_faq(self, faq_id: int) -> bool:
@@ -34,5 +47,8 @@ class FaqUseCase:
             return False
 
         self.faq_repository.delete(faq)
-        await self.vector_store.delete_faq(faq_id)
+        try:
+            await self.vector_store.delete_faq(faq_id)
+        except Exception as error:
+            self.sync_repository.enqueue(faq_id=faq_id, action="delete", error_message=str(error))
         return True
