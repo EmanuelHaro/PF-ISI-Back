@@ -3,13 +3,12 @@ import os
 from chromadb import PersistentClient
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_ollama import OllamaEmbeddings
+from infrastructure.embeddings.factory import build_embedding_provider
 
 from models.faq import FAQ
 
 CHROMA_PATH = os.getenv("CHROMA_PATH", "chroma")
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "faqs")
-TEXT_EMBEDDING_MODEL = os.getenv("TEXT_EMBEDDING_MODEL", "nomic-embed-text")
 
 _vector_db = None
 _persistent_client = None
@@ -28,7 +27,8 @@ def get_vector_db():
     if _vector_db is not None:
         return _vector_db
 
-    embedding = OllamaEmbeddings(model=TEXT_EMBEDDING_MODEL)
+    embedding_provider = build_embedding_provider()
+    embedding = embedding_provider.get_embedding_function()
 
     _vector_db = Chroma(
         client=get_persistent_client(),
