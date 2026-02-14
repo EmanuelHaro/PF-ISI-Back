@@ -50,7 +50,7 @@ namespace InfoTrack.Aplicacion.Servicio
                     var tokenDescriptor = new SecurityTokenDescriptor
                     {
                         Subject = claims,
-                        Expires = DateTime.UtcNow.AddMinutes(2),
+                        Expires = DateTime.UtcNow.AddHours(8),
                         SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256Signature)
                     };
 

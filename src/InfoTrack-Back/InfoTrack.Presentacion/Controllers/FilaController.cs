@@ -186,6 +186,31 @@ namespace InfoTrack.Presentacion.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("RegistrarTelefono")]
+        public async Task<IActionResult> RegistrarTelefono([FromBody] RegistrarTelefonoRequest request)
+        {
+            try
+            {
+                // Llamaremos a una función en el servicio que aún no creamos
+                var resultado = await _filaServicio.ActualizarTelefonoTurno(request.IdTurno, request.Telefono);
+
+                if (resultado)
+                    return Ok(new { mensaje = "Teléfono registrado correctamente" });
+
+                return BadRequest("No se pudo registrar el teléfono");
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+    }
+    public record RegistrarTelefonoRequest
+    {
+        public int IdTurno { get; init; }
+        public string? Telefono { get; init; }
     }
 
 
