@@ -66,6 +66,7 @@ builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddScoped<ITurnoServicio, TurnoServicio>();
 builder.Services.AddScoped<IFilaServicio, FilaServicio>();
 builder.Services.AddScoped<IJwtService,JwtService>();
+builder.Services.AddHttpClient<IWhatsAppServicio, WhatsAppMetaServicio>();
 
 builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
 builder.Services.AddScoped<IFilaRepository, FilaRepository>();

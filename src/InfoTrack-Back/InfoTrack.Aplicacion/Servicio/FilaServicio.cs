@@ -25,8 +25,9 @@ namespace InfoTrack.Aplicacion.Servicio
         private readonly ITurnoRepository _turnoRepository;
         private readonly IFilaRepository _filaRepository;
         private readonly ITurnoServicio _turnoServicio;
+        private readonly IWhatsAppServicio _whatsAppServicio;
 
-        public FilaServicio(ICrudRepositorio<FilaVirtualDTO> filaVirtualRepo, IMapper mapper, ITurnoRepository turnoRepository, ITurnoServicio turnoServicio, ICrudRepositorio<TramiteDTO> tramiteRepositorio, ICrudRepositorio<EstadoTurnoDTO> crudEstadoTurnoRepositorio, ICrudRepositorio<TurnoDTO> crudTurnoRepositorio, IFilaRepository filaRepository)
+        public FilaServicio(ICrudRepositorio<FilaVirtualDTO> filaVirtualRepo, IMapper mapper, ITurnoRepository turnoRepository, ITurnoServicio turnoServicio, ICrudRepositorio<TramiteDTO> tramiteRepositorio, ICrudRepositorio<EstadoTurnoDTO> crudEstadoTurnoRepositorio, ICrudRepositorio<TurnoDTO> crudTurnoRepositorio, IFilaRepository filaRepository, IWhatsAppServicio whatsAppServicio)
         {
             _CrudFilaVirtualRepositorio = filaVirtualRepo;
             _mapper = mapper;
@@ -36,6 +37,7 @@ namespace InfoTrack.Aplicacion.Servicio
             _CrudEstadoTurnoRepositorio = crudEstadoTurnoRepositorio;
             _crudTurnoRepositorio = crudTurnoRepositorio;
             _filaRepository = filaRepository;
+            _whatsAppServicio = whatsAppServicio;
         }
 
         public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite) 
@@ -172,6 +174,21 @@ namespace InfoTrack.Aplicacion.Servicio
                 if (respuesta == null)
                     throw new TaskCanceledException("No se pudo editar");
 
+                // --- INICIO LÓGICA WHATSAPP ---
+                // Verificamos si el turno tiene un teléfono registrado
+                if (!string.IsNullOrEmpty(respuesta.Telefono))
+                {
+                    // Creamos un mensaje amigable. 
+                    // Podés usar respuesta.Codigo o lo que identifique al turno en tu modelo.
+                    string mensaje = $"¡Hola! Tu turno está siendo atendido. Por favor, acércate a la ventanilla correspondiente.";
+
+                    // Llamamos al servicio (que por ahora es el Mock)
+                    // No usamos await aquí para que la respuesta de la API sea instantánea 
+                    // y el mensaje se envíe "en segundo plano".
+                    _whatsAppServicio.EnviarNotificacionAsync(respuesta.Telefono, mensaje);
+                }
+                // --- FIN LÓGICA WHATSAPP ---
+
 
                 return _mapper.Map<Turno>(respuesta);
 
@@ -278,6 +295,21 @@ namespace InfoTrack.Aplicacion.Servicio
         public async Task<int> ObtenerEstadoTurno(int idTurno)
         {
             return await _turnoRepository.ObtenerEstadoTurno(idTurno);
+        }
+
+        public async Task<bool> ActualizarTelefonoTurno(int idTurno, string? telefono)
+        {
+            // Buscamos el turno en la base de datos
+            var turnoDb = await _crudTurnoRepositorio.Obtener(t => t.IdTurno == idTurno).FirstOrDefaultAsync();
+
+            if (turnoDb == null) return false;
+
+            // Actualizamos el campo Telefono (el que agregamos con el ALTER TABLE)
+            turnoDb.Telefono = telefono;
+
+            // Guardamos los cambios usando tu repositorio genérico
+            var resultado = await _crudTurnoRepositorio.Modificar(turnoDb);
+            return resultado != null;
         }
     }
     
