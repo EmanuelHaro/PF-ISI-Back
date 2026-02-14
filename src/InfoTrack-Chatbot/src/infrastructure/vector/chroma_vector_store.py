@@ -23,3 +23,11 @@ class ChromaVectorStore:
 
     async def delete_faq(self, faq_id: int) -> None:
         await delete_faq_from_db(faq_id)
+
+    def is_available(self) -> bool:
+        try:
+            # Ensures embedding provider config is valid and Chroma client is usable.
+            query_vector_db(query="healthcheck", retrieve_quantity=1, metadata_filter={"type": "faq"})
+            return True
+        except Exception:
+            return False

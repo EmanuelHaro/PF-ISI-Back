@@ -85,3 +85,6 @@ class ChatbotUseCase:
 
     def is_llm_available(self) -> bool:
         return self.llm_provider.is_available()
+
+    def is_retrieval_available(self) -> bool:
+        return self.vector_store.is_available()

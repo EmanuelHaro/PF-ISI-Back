@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
+from starlette.status import HTTP_503_SERVICE_UNAVAILABLE
 
 from application.streaming.sse import build_chat_sse_events, format_sse_event
 from application.use_cases.chatbot_use_case import ChatbotUseCase
@@ -8,6 +9,10 @@ from schemas.chatbot import ChatRequest, ChatResponse, ConversationResponse, Que
 from services.logging_service import LoggingService, get_logging_service
 
 chatbot_router = APIRouter(prefix="/chatbot")
+
+
+def _is_provider_unavailable(error: Exception) -> bool:
+    return "Failed to connect to Ollama" in str(error)
 
 def _build_chat_response(request: ChatRequest, use_case: ChatbotUseCase) -> dict:
     return use_case.answer_message(request.mensaje, conversation_id=request.conversation_id)
@@ -37,12 +42,22 @@ async def chat_with_bot(
     """
 
     logger.info(f"Mensaje recibido: {request.mensaje}")
+    if not use_case.is_llm_available():
+        raise HTTPException(
+            status_code=HTTP_503_SERVICE_UNAVAILABLE,
+            detail="LLM provider is not available. Please try again later.",
+        )
 
     try:
         chat_result = _build_chat_response(request, use_case)
         logger.info(f"Respuesta generada por el bot: {chat_result['answer']}")
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error al generar la respuesta del bot: {e}")
+        if _is_provider_unavailable(e):
+            raise HTTPException(
+                status_code=HTTP_503_SERVICE_UNAVAILABLE,
+                detail="LLM provider is not available. Please try again later.",
+            ) from e
         raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
     logger.info(f"Respuesta del bot enviada al cliente: {chat_result['answer']}")
@@ -67,11 +82,21 @@ async def chat_with_bot_messages(
     logger: LoggingService = Depends(get_logging_service),
 ):
     logger.info(f"Mensaje recibido en /messages: {request.mensaje}")
+    if not use_case.is_llm_available():
+        raise HTTPException(
+            status_code=HTTP_503_SERVICE_UNAVAILABLE,
+            detail="LLM provider is not available. Please try again later.",
+        )
 
     try:
         chat_result = _build_chat_response(request, use_case)
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error al generar la respuesta del bot en /messages: {e}")
+        if _is_provider_unavailable(e):
+            raise HTTPException(
+                status_code=HTTP_503_SERVICE_UNAVAILABLE,
+                detail="LLM provider is not available. Please try again later.",
+            ) from e
         raise HTTPException(status_code=500, detail=f"Error al generar la respuesta del bot: {e}") from e
 
     return _to_chat_response_payload(request, chat_result)
@@ -89,6 +114,12 @@ async def chat_with_bot_messages_stream(
     logger: LoggingService = Depends(get_logging_service),
 ):
     logger.info(f"Mensaje recibido en /messages/stream: {request.mensaje}")
+    if not use_case.is_llm_available():
+        def unavailable_events():
+            yield format_sse_event("error", {"detail": "LLM provider is not available. Please try again later."})
+            yield format_sse_event("done", {"status": "failed"})
+
+        return StreamingResponse(unavailable_events(), media_type="text/event-stream")
 
     try:
         chat_result = _build_chat_response(request, use_case)
@@ -133,12 +164,22 @@ async def query_db(
     logger.info(f"Retrieve quantity: {retrieve_quantity}")
     metadata_filter = filter_metadata.metadata_filter if filter_metadata else None
     logger.info(f"Metadata filter: {metadata_filter}")
+    if not use_case.is_retrieval_available():
+        raise HTTPException(
+            status_code=HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Retrieval provider is not available. Please try again later.",
+        )
 
     try:
         results = use_case.query_context(query, retrieve_quantity, metadata_filter)
         logger.info(f"Consulta completada con éxito. Resultados obtenidos: {len(results)}")
     except Exception as e: # pylint: disable=broad-except
         logger.error(f"Error durante la consulta en la base de datos de vectores: {e}")
+        if _is_provider_unavailable(e):
+            raise HTTPException(
+                status_code=HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Retrieval provider is not available. Please try again later.",
+            ) from e
         raise HTTPException(status_code=500, detail="Error durante la consulta en la base de datos de vectores.") from e
 
     for res in results:
