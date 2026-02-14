@@ -56,7 +56,9 @@ services:
       dockerfile: Dockerfile
     container_name: infotrack-chatbot-api
     env_file:
-      - ./src/InfoTrack-Chatbot/.env
+      # Single source for secrets/provider config in local dev.
+      # Note: compose also reads ./.env for ${VAR} interpolation.
+      - ./.env
     environment:
       DB_DRIVER: mssql+pyodbc
       DB_SERVER: sqlserver
@@ -67,13 +69,6 @@ services:
       ODBC_DRIVER: ODBC Driver 18 for SQL Server
       DB_ENCRYPT: "yes"
       DB_TRUST_SERVER_CERT: "yes"
-      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-openai}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
-      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
-      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
       CHROMA_PATH: /app/src/chroma
       CHATBOT_HOST: 0.0.0.0
       CHATBOT_PORT: 8080

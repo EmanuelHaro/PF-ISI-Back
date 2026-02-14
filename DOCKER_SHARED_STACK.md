@@ -18,6 +18,18 @@ Copiar `.env.example` a `.env` y ajustar:
 - `SA_PASSWORD`
 - `BACKEND_DB_NAME`
 - `CHATBOT_DB_NAME`
+- `OPENAI_API_KEY` (requerida si usas OpenAI)
+
+Convencion recomendada:
+- `PF-ISI-Back/.env` (no se commitea): fuente unica en dev para:
+  - interpolacion de `${VARS}` en `docker-compose.yml`
+  - inyeccion de variables al contenedor de chatbot via `env_file: ./.env`
+- `PF-ISI-Back/.env.example`: template sin secretos.
+- `src/InfoTrack-Chatbot/.env.example`: template del servicio (referencia).
+
+Defaults:
+- LLM y embeddings por defecto: `openai`.
+- Override a Ollama: `LLM_PROVIDER=ollama` / `EMBEDDING_PROVIDER=ollama`.
 
 ## Levantar stack
 
