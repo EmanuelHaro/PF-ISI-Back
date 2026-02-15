@@ -126,6 +126,10 @@ namespace InfoTrack.Dominio.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Telefono")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.HasKey("IdTurno");
 
                     b.HasIndex("IdEstadoTurno");

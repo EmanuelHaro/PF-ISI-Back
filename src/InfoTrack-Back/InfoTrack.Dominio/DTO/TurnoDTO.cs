@@ -33,6 +33,7 @@ namespace InfoTrack.Dominio.Models
         //[ForeignKey("IdUsuario")]
         //public virtual UsuarioDTO? Usuario { get; set; }
 
+        [MaxLength(32)]
         public string? Telefono { get; set; }
 
 
