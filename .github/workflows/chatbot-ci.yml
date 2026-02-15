@@ -31,11 +31,11 @@ jobs:
       - uses: astral-sh/setup-uv@v3
 
       - name: Install deps (including dev)
-        run: uv sync --frozen --dev
+        # pytest is declared in `[project.optional-dependencies].dev` (extras), not as uv "dev-dependencies".
+        run: uv sync --frozen --extra dev
 
       - name: Run tests (offline mode)
         env:
           EMBEDDING_PROVIDER: dummy
           DUMMY_EMBEDDING_DIM: "16"
         run: uv run pytest -q
-
