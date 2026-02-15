@@ -64,8 +64,8 @@ namespace InfoTrack.Aplicacion.Servicio
                     Legajo = legajo,
                     IdTramite = dbTramite.IdTramite,
                     IdEstadoTurno = (int)IdEstadoTurno.Pendiente, // estado: pendiente
-                    FechaDeCreacion = DateTime.Now,
-                    FechaUltimaModificacion = DateTime.Now
+                    FechaDeCreacion = SystemClock.UtcNow,
+                    FechaUltimaModificacion = SystemClock.UtcNow
                 };
                
                 var turnoCreado = await _turnoServicio.AgregarTurno(nuevoTurno);
@@ -159,7 +159,7 @@ namespace InfoTrack.Aplicacion.Servicio
                     throw new TaskCanceledException("No se encontro al turno");
 
                 dbTurno.IdEstadoTurno = (int)IdEstadoTurno.Atendiendo; //el id dice si es cancelado o atendido
-                dbTurno.FechaUltimaModificacion = DateTime.Now;
+                dbTurno.FechaUltimaModificacion = SystemClock.UtcNow;
 
                 //var fila = await _CrudFilaVirtualRepositorio.Obtener(c => c.IdTurno == idTurno).FirstOrDefaultAsync();
                 
@@ -210,7 +210,7 @@ namespace InfoTrack.Aplicacion.Servicio
                     throw new TaskCanceledException("No se encontro al turno");
 
                 dbTurno.IdEstadoTurno = (int)IdEstadoTurno.Cancelado; //el id dice si es cancelado o atendido
-                dbTurno.FechaUltimaModificacion = DateTime.Now;
+                dbTurno.FechaUltimaModificacion = SystemClock.UtcNow;
 
                 var fila = await _CrudFilaVirtualRepositorio.Obtener(c => c.IdTurno == idTurno).FirstOrDefaultAsync();
 
@@ -247,7 +247,7 @@ namespace InfoTrack.Aplicacion.Servicio
                 var dbTurno = dbFilaEnAtencion.Turno;
 
                 dbTurno.IdEstadoTurno = (int)IdEstadoTurno.Atendido; //el id dice si es cancelado o atendido
-                dbTurno.FechaUltimaModificacion = DateTime.Now;
+                dbTurno.FechaUltimaModificacion = SystemClock.UtcNow;
 
 
                 var eliminarFila = await _CrudFilaVirtualRepositorio.Eliminar(dbFilaEnAtencion.IdFilaVirtual);

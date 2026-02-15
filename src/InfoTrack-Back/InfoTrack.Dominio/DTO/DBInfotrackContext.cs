@@ -30,6 +30,17 @@ namespace InfoTrack.Dominio.Models
             modelBuilder.Entity<TramiteDTO>().ToTable("Tramite");
             modelBuilder.Entity<UsuarioDTO>().ToTable("Usuario");
             modelBuilder.Entity<NotificacionDTO>().ToTable("Notificacion");
+
+            // Persist timestamps in UTC. Defaults cover inserts done outside the app.
+            modelBuilder.Entity<TurnoDTO>()
+                .Property(t => t.FechaDeCreacion)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+            modelBuilder.Entity<TurnoDTO>()
+                .Property(t => t.FechaUltimaModificacion)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+            modelBuilder.Entity<NotificacionDTO>()
+                .Property(n => n.FechaEnvio)
+                .HasDefaultValueSql("SYSUTCDATETIME()");
         }
     }
 }
