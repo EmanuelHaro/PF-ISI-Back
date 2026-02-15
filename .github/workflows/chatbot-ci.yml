@@ -42,5 +42,4 @@ jobs:
 
       - name: Docker build (chatbot-api)
         # Validate Dockerfile builds; no push/artifacts (free plan friendly).
-        working-directory: ../..
-        run: docker build -f src/InfoTrack-Chatbot/Dockerfile -t infotrack-chatbot-api:ci src/InfoTrack-Chatbot
+        run: docker build -f Dockerfile -t infotrack-chatbot-api:ci .
