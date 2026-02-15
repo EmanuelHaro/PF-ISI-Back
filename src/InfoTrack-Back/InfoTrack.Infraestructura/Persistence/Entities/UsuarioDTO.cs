@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace InfoTrack.Dominio.Models
+namespace InfoTrack.Infraestructura.Persistence.Entities
 {
     public class UsuarioDTO
     {

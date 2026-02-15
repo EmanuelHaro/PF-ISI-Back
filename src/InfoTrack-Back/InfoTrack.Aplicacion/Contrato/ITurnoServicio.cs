@@ -9,7 +9,7 @@ namespace InfoTrack.Services.Contrato
 {
     public interface ITurnoServicio
     {
-        Task<TurnoDTO> AgregarTurno(Turno turno);
+        Task<Turno> AgregarTurno(Turno turno);
         
         Task<Turno> ObtenerTurnoById(int idTurno);
         Task<IEnumerable<Turno>> ObtenerTurnos();

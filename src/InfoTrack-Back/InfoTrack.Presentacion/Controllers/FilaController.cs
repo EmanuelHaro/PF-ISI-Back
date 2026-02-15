@@ -33,7 +33,7 @@ namespace InfoTrack.Presentacion.Controllers
                     IdEstadoTurno = respuesta.IdEstadoTurno,
                     //EstadoTurno = respuesta.EstadoTurno,
                     //IdTramite = respuesta.IdTramite,
-                    Tramite = respuesta.Tramite.Descripcion,
+                    Tramite = respuesta.Tramite?.Descripcion,
                     FechaDeCreacion = respuesta.FechaDeCreacion,
                     FechaUltimaModificacion = respuesta.FechaUltimaModificacion,
                     NombreTurno = respuesta.NombreTurno,
@@ -192,7 +192,7 @@ namespace InfoTrack.Presentacion.Controllers
     public record TurnoResponse
     {
         public int IdTurno { get; set; }
-        public string NombreTurno { get; set; }
+        public string NombreTurno { get; set; } = string.Empty;
         public double? Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }

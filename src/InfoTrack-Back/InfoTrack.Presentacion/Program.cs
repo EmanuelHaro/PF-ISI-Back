@@ -1,15 +1,15 @@
-using InfoTrack.Dominio.Models;
 using Microsoft.EntityFrameworkCore;
 using InfoTrack.Utilities;
 
-using InfoTrack.Infraestructura.Contrato;
-using InfoTrack.Infraestructura.Servicio;
 using InfoTrack.Aplicacion.Contrato;
+using InfoTrack.Infraestructura.Persistence;
+using InfoTrack.Infraestructura.Servicio;
 using InfoTrack.Aplicacion.Servicio;
 
 using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
 using InfoTrack.Services.Servicio;
 using InfoTrack.Presentacion.Seed;
+using InfoTrack.Presentacion.Services;
 
 //Tokens
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -70,14 +70,14 @@ builder.Services.AddHttpClient<IWhatsAppServicio, WhatsAppMetaServicio>();
 
 builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
 builder.Services.AddScoped<IFilaRepository, FilaRepository>();
-builder.Services.AddTransient(typeof(ICrudRepositorio<>), typeof(CrudRepositorio<>));
-
-
-
-builder.Services.AddAutoMapper(typeof(AutoMapperProfiles));
+builder.Services.AddScoped<ITramiteRepository, TramiteRepository>();
+builder.Services.AddScoped<IEstadoTurnoRepository, EstadoTurnoRepository>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 
 builder.Services.AddDbContext<DBInfotrackContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("InfoTrackConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("InfoTrackConnection"),
+        sql => sql.MigrationsAssembly("InfoTrack.Infraestructura")));
 
 
 

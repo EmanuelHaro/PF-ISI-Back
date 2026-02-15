@@ -1,12 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Internal;
+using InfoTrack.Infraestructura.Persistence.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace InfoTrack.Dominio.Models
+namespace InfoTrack.Infraestructura.Persistence
 {
     public class DBInfotrackContext: DbContext
     {

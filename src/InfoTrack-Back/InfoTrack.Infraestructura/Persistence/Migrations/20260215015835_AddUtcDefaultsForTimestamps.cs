@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace InfoTrack.Dominio.Migrations
+namespace InfoTrack.Infraestructura.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class AddUtcDefaultsForTimestamps : Migration

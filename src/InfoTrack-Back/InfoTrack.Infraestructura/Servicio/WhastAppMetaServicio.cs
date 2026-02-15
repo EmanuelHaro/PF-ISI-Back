@@ -1,5 +1,5 @@
 ﻿using Azure.Core;
-using InfoTrack.Infraestructura.Contrato;
+using InfoTrack.Aplicacion.Contrato;
 using Microsoft.Extensions.Configuration;
 using System.Net.Http.Headers;
 using System.Text;

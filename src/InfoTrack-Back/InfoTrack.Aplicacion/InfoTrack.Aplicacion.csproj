@@ -8,7 +8,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\InfoTrack.Dominio\InfoTrack.Dominio.csproj" />
-    <ProjectReference Include="..\InfoTrack.Infraestructura\InfoTrack.Infraestructura.csproj" />
     <ProjectReference Include="..\InfoTrack.Utilities\InfoTrack.Utilities.csproj" />
   </ItemGroup>
 

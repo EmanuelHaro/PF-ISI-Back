@@ -17,7 +17,7 @@ public class ControllersUnitTests
 {
     private sealed class FakeTurnoServicio : ITurnoServicio
     {
-        public Task<TurnoDTO> AgregarTurno(Turno turno) => throw new System.NotImplementedException();
+        public Task<Turno> AgregarTurno(Turno turno) => throw new System.NotImplementedException();
         public Task<Turno> ObtenerTurnoById(int idTurno) => throw new System.NotImplementedException();
         public Task<IEnumerable<Turno>> ObtenerTurnos() => Task.FromResult<IEnumerable<Turno>>(new List<Turno>());
         public Task<List<Turno>> ObtenerTurnosPendientesAsync() => Task.FromResult(new List<Turno>());
