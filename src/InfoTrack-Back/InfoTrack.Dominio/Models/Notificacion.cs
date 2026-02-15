@@ -11,7 +11,7 @@ namespace InfoTrack.Dominio.Models
     {
         public int IdNotificacion { get; set; }
 
-        public string Mensaje { get; set; }
+        public string Mensaje { get; set; } = string.Empty;
         public DateTime FechaEnvio { get; set; }
 
         public int IdTurno { get; set; }
