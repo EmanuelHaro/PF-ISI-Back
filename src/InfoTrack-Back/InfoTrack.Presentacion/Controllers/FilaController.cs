@@ -192,6 +192,11 @@ namespace InfoTrack.Presentacion.Controllers
         {
             try
             {
+                if (request == null || request.IdTurno <= 0 || string.IsNullOrWhiteSpace(request.Telefono))
+                {
+                    return BadRequest("IdTurno y Telefono son requeridos.");
+                }
+
                 // Llamaremos a una función en el servicio que aún no creamos
                 var resultado = await _filaServicio.ActualizarTelefonoTurno(request.IdTurno, request.Telefono);
 
