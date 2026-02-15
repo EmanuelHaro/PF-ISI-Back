@@ -36,5 +36,21 @@ public class PasswordHasherTests
         Assert.True(ok2);
         Assert.True(string.IsNullOrWhiteSpace(upgraded2));
     }
-}
 
+    [Fact]
+    public void VerifyAndMaybeUpgrade_ReturnsFalse_OnMismatch()
+    {
+        var stored = PasswordHasher.HashForStorage("secret");
+        var ok = PasswordHasher.VerifyAndMaybeUpgrade(stored, "wrong", out var upgraded);
+        Assert.False(ok);
+        Assert.True(string.IsNullOrWhiteSpace(upgraded));
+    }
+
+    [Fact]
+    public void VerifyAndMaybeUpgrade_ReturnsFalse_OnEmptyStoredHash()
+    {
+        var ok = PasswordHasher.VerifyAndMaybeUpgrade("", "secret", out var upgraded);
+        Assert.False(ok);
+        Assert.True(string.IsNullOrWhiteSpace(upgraded));
+    }
+}
