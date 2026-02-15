@@ -9,6 +9,7 @@ using InfoTrack.Aplicacion.Servicio;
 
 using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
 using InfoTrack.Services.Servicio;
+using InfoTrack.Presentacion.Seed;
 
 //Tokens
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -21,7 +22,7 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key") ?? "dev-super-secret-key-change-me";
+var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key") ?? "dev-super-secret-key-change-me-please-change-this-key";
 var keyBytes = Encoding.UTF8.GetBytes(secretKey);
 
 
@@ -99,6 +100,8 @@ using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER M
     var services = serviceScope.ServiceProvider;
     var context = services.GetRequiredService<DBInfotrackContext>();
     context.Database.Migrate();
+
+    DbSeeder.SeedAdminUser(context, builder.Configuration, app.Environment);
 }
 
 // Configure the HTTP request pipeline.

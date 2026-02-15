@@ -24,7 +24,7 @@ namespace InfoTrack.Aplicacion.Servicio
 
         public JwtService(IUsuarioServicio usuarioServicio, IConfiguration config)
         {
-            secretKey = config.GetSection("JwtConfig").GetSection("key").ToString();
+            secretKey = config["JwtConfig:key"] ?? "dev-super-secret-key-change-me-please-change-this-key";
             _usuarioServicio = usuarioServicio;
         }
 
