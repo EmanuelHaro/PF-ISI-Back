@@ -233,10 +233,10 @@ async def ping_chatbot():
     """
     return {"ping": "pong"}
 
-@chatbot_router.get("/ollama/check", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
-async def ollama_check(use_case: ChatbotUseCase = Depends(get_chatbot_use_case)):
+@chatbot_router.get("/llm/check", tags=["Chatbot"], name="Verificar LLM provider", description="Verifica que el proveedor de LLM configurado está disponible.")
+async def llm_check(use_case: ChatbotUseCase = Depends(get_chatbot_use_case)):
     """
-    Verifica que el servicio de Ollama está en línea.
+    Verifica que el proveedor de LLM está en línea.
     """
     if use_case.is_llm_available():
         return {"state": "running"}

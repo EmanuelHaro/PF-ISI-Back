@@ -177,7 +177,7 @@ def test_chatbot_get_conversation_messages():
 
 def test_chatbot_provider_check():
     client = create_test_client()
-    response = client.get("/chatbot/ollama/check")
+    response = client.get("/chatbot/llm/check")
     assert response.status_code == 200
     assert response.json() == {"state": "running"}
 
