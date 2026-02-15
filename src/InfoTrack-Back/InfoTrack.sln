@@ -13,6 +13,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InfoTrack.Infraestructura",
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InfoTrack.Presentacion", "InfoTrack.Presentacion\InfoTrack.Presentacion.csproj", "{73A3ACE3-2A06-4C50-B5E3-1CE727E3C681}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InfoTrack.Presentacion.Tests", "InfoTrack.Presentacion.Tests\InfoTrack.Presentacion.Tests.csproj", "{50C4A7C9-FF19-4F31-B0AE-454A9FF13FD6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +41,10 @@ Global
 		{73A3ACE3-2A06-4C50-B5E3-1CE727E3C681}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{73A3ACE3-2A06-4C50-B5E3-1CE727E3C681}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{73A3ACE3-2A06-4C50-B5E3-1CE727E3C681}.Release|Any CPU.Build.0 = Release|Any CPU
+		{50C4A7C9-FF19-4F31-B0AE-454A9FF13FD6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50C4A7C9-FF19-4F31-B0AE-454A9FF13FD6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50C4A7C9-FF19-4F31-B0AE-454A9FF13FD6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50C4A7C9-FF19-4F31-B0AE-454A9FF13FD6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
