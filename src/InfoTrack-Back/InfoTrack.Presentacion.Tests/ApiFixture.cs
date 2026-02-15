@@ -3,9 +3,11 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using InfoTrack.Dominio.Models;
+using Microsoft.EntityFrameworkCore;
 using Testcontainers.MsSql;
 using Xunit;
-using Xunit.Sdk;
 
 namespace InfoTrack.Presentacion.Tests;
 
@@ -22,11 +24,6 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        if (string.Equals(Environment.GetEnvironmentVariable("SKIP_DOCKER_TESTS"), "true", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new SkipException("Skipping Docker-backed integration tests (SKIP_DOCKER_TESTS=true).");
-        }
-
         await _db.StartAsync();
 
         Factory = new WebApplicationFactory<Program>()
@@ -44,12 +41,69 @@ public sealed class ApiFixture : IAsyncLifetime
                     });
                 });
             });
+
+        // Force app startup so Program.cs runs migrations and seeds admin user.
+        using var client = Factory.CreateClient();
+        _ = await client.GetAsync("/");
+
+        await EnsureLookupTablesAsync();
     }
 
     public async Task DisposeAsync()
     {
         Factory?.Dispose();
         await _db.DisposeAsync();
+    }
+
+    public async Task ResetDomainDataAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DBInfotrackContext>();
+
+        // Keep lookup tables (EstadoTurno/Tramite) and admin user; clear mutable domain data.
+        await db.Notificaciones.ExecuteDeleteAsync();
+        await db.FilasVirtuales.ExecuteDeleteAsync();
+        await db.Turnos.ExecuteDeleteAsync();
+    }
+
+    public int TramiteId { get; private set; }
+
+    private async Task EnsureLookupTablesAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DBInfotrackContext>();
+
+        // EstadoTurno lookup
+        if (!await db.EstadoTurnos.AnyAsync())
+        {
+            // IdEstadoTurno is an IDENTITY column; we need stable IDs 1..4 to match enum semantics.
+            await db.Database.ExecuteSqlRawAsync(@"
+                SET IDENTITY_INSERT [EstadoTurno] ON;
+                INSERT INTO [EstadoTurno] ([IdEstadoTurno], [Descripcion]) VALUES (1, N'Pendiente');
+                INSERT INTO [EstadoTurno] ([IdEstadoTurno], [Descripcion]) VALUES (2, N'Atendiendo');
+                INSERT INTO [EstadoTurno] ([IdEstadoTurno], [Descripcion]) VALUES (3, N'Atendido');
+                INSERT INTO [EstadoTurno] ([IdEstadoTurno], [Descripcion]) VALUES (4, N'Cancelado');
+                SET IDENTITY_INSERT [EstadoTurno] OFF;
+            ");
+        }
+
+        // Tramite lookup: keep one stable Tramite for tests.
+        var tramite = await db.Tramites.FirstOrDefaultAsync(t => t.Descripcion == "Consulta general");
+        if (tramite is null)
+        {
+            tramite = new TramiteDTO { Descripcion = "Consulta general" };
+            db.Tramites.Add(tramite);
+            await db.SaveChangesAsync();
+        }
+
+        TramiteId = tramite.IdTramite;
+    }
+
+    public async Task<string?> GetTurnoTelefonoAsync(int idTurno)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DBInfotrackContext>();
+        return await db.Turnos.Where(t => t.IdTurno == idTurno).Select(t => t.Telefono).FirstOrDefaultAsync();
     }
 
     public static async Task<string> LoginAndGetTokenAsync(HttpClient client, string user, string password)
