@@ -6,6 +6,7 @@ Objetivo: levantar en una sola máquina los servicios principales con un SQL Ser
 
 - `sqlserver`: motor SQL Server único.
 - `sql-init`: crea las bases si no existen:
+  - Nota: el usuario inicial se crea desde el backend (.NET) al arrancar, no desde `sql-init`.
   - `${BACKEND_DB_NAME}` para `.NET`
   - `${CHATBOT_DB_NAME}` para chatbot
 - `backend-net`: API ASP.NET (`InfoTrack-Back`).

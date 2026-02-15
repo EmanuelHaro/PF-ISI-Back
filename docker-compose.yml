@@ -27,20 +27,11 @@ services:
       SA_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
       BACKEND_DB_NAME: ${BACKEND_DB_NAME:-InfoTrackDB}
       CHATBOT_DB_NAME: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
     entrypoint: ["/bin/sh", "-c"]
     command: >
       "/opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P $$SA_PASSWORD -Q \"
       IF DB_ID('$$BACKEND_DB_NAME') IS NULL CREATE DATABASE [$$BACKEND_DB_NAME];
       IF DB_ID('$$CHATBOT_DB_NAME') IS NULL CREATE DATABASE [$$CHATBOT_DB_NAME];
-      USE [$$BACKEND_DB_NAME];
-      IF NOT EXISTS (SELECT 1 FROM [Usuario] WHERE [Username] = '$$ADMIN_USERNAME')
-      BEGIN
-        DECLARE @Hash VARCHAR(64) =
-          LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', CONVERT(VARCHAR(MAX), '$$ADMIN_PASSWORD')), 2));
-        INSERT INTO [Usuario] ([Username], [Contraseña]) VALUES ('$$ADMIN_USERNAME', @Hash);
-      END;
       \""
     restart: "no"
 
@@ -52,7 +43,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:-ChangeThis_123!};TrustServerCertificate=True;Encrypt=False;
-      JwtConfig__key: ${JWT_SECRET_KEY:-dev-super-secret-key-change-me}
+      JwtConfig__key: ${JWT_SECRET_KEY:-dev-super-secret-key-change-me-please-change-this-key}
+      SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-admin}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-admin123}
+      WhatsAppMeta__ApiUrl: ${WHATSAPP_META_API_URL:-https://graph.facebook.com/v22.0/}
+      WhatsAppMeta__PhoneId: ${WHATSAPP_META_PHONE_ID:-}
+      WhatsAppMeta__AccessToken: ${WHATSAPP_META_ACCESS_TOKEN:-}
     ports:
       - "5132:8080"
     depends_on:
