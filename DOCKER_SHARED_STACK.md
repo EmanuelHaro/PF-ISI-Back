@@ -49,3 +49,14 @@ Puertos:
 
 - Chroma se persiste en volumen Docker `chroma_data`.
 - Este compose prioriza desarrollo/local.
+
+## CI/CD (GitHub Actions)
+
+Workflows:
+
+- `.github/workflows/chatbot-ci.yml`: corre tests del chatbot (offline, `EMBEDDING_PROVIDER=dummy`) en PRs y pushes a `main`.
+- `.github/workflows/chatbot-image.yml`: build + push de la imagen del chatbot a GHCR:
+  - `ghcr.io/<owner>/pf-isi-back-chatbot:latest` (solo en `main`)
+  - `ghcr.io/<owner>/pf-isi-back-chatbot:sha-<...>` (cada build)
+
+Para "deploy" a un ambiente (VPS/K8s/servicio), usar la imagen GHCR como artefacto y definir el mecanismo de rollout segun tu infra.
