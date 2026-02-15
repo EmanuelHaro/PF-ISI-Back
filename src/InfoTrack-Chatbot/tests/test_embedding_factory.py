@@ -3,10 +3,10 @@ from infrastructure.embeddings.ollama_embedding_provider import OllamaEmbeddingP
 from infrastructure.embeddings.openai_embedding_provider import OpenAIEmbeddingProvider
 
 
-def test_build_embedding_provider_defaults_to_ollama(monkeypatch):
+def test_build_embedding_provider_defaults_to_openai(monkeypatch):
     monkeypatch.delenv("EMBEDDING_PROVIDER", raising=False)
     provider = build_embedding_provider()
-    assert isinstance(provider, OllamaEmbeddingProvider)
+    assert isinstance(provider, OpenAIEmbeddingProvider)
 
 
 def test_build_embedding_provider_openai(monkeypatch):
