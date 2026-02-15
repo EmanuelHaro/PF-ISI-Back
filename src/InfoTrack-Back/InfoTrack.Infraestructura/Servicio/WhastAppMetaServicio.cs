@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using InfoTrack.Utilities;
 
 namespace InfoTrack.Infraestructura.Servicio
 {
@@ -24,25 +25,11 @@ namespace InfoTrack.Infraestructura.Servicio
             var token = _configuration["WhatsAppMeta:AccessToken"];
             var url = $"{_configuration["WhatsAppMeta:ApiUrl"]}{phoneId}/messages";
 
-            // 1. Limpiamos el número de cualquier caracter raro
-            string limpio = new string(telefono.Where(char.IsDigit).ToArray());
-
-            // 2. Si el número guardado en la DB es 3815616705
-            // El curl que funciona pide: 54 + 381 + 15 + 5616705
-
-            string numeroFinal;
-            if (limpio.StartsWith("54"))
+            // Standardize to digits-only (no '+') so it matches how recipients are registered in Meta.
+            var numeroFinal = PhoneNormalizer.NormalizeForWhatsapp(telefono);
+            if (string.IsNullOrWhiteSpace(numeroFinal))
             {
-                numeroFinal = limpio; // Si ya tiene el 54, lo dejamos
-            }
-            else
-            {
-                // Formato específico que le funcionó a Meta en tu cuenta:
-                // 54 + (Código de área) + 15 + (Número)
-                // Como tu DB tiene 3815616705, vamos a insertar el 15 después del 381
-                string area = limpio.Substring(0, 3); // 381
-                string resto = limpio.Substring(3);  // 5616705
-                numeroFinal = "54" + area + "15" + resto;
+                return false;
             }
             Console.ForegroundColor = ConsoleColor.Blue;
             Console.WriteLine($"[DEBUG] Enviando mensaje a: {numeroFinal}");

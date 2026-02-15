@@ -5,6 +5,7 @@ using InfoTrack.Infraestructura.Contrato;
 using InfoTrack.Infraestructura.Servicio;
 using InfoTrack.Services.Contrato;
 using Microsoft.EntityFrameworkCore;
+using InfoTrack.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -305,7 +306,12 @@ namespace InfoTrack.Aplicacion.Servicio
             if (turnoDb == null) return false;
 
             // Actualizamos el campo Telefono (el que agregamos con el ALTER TABLE)
-            turnoDb.Telefono = telefono;
+            var normalized = PhoneNormalizer.NormalizeForWhatsapp(telefono);
+            if (string.IsNullOrWhiteSpace(normalized))
+            {
+                return false;
+            }
+            turnoDb.Telefono = normalized;
 
             // Guardamos los cambios usando tu repositorio genérico
             var resultado = await _crudTurnoRepositorio.Modificar(turnoDb);
