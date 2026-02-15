@@ -14,6 +14,13 @@ _vector_db = None
 _persistent_client = None
 
 
+def reset_chroma_state_for_tests():
+    """Test helper: clears cached Chroma client/vector DB singletons."""
+    global _vector_db, _persistent_client
+    _vector_db = None
+    _persistent_client = None
+
+
 def get_persistent_client():
     global _persistent_client
     if _persistent_client is None:
