@@ -1,92 +1,178 @@
-﻿using InfoTrack.Infraestructura.Contrato;
+using InfoTrack.Aplicacion.Contrato;
 using InfoTrack.Dominio.Models;
+using InfoTrack.Infraestructura.Persistence;
+using InfoTrack.Infraestructura.Persistence.Entities;
 using InfoTrack.Utilities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace InfoTrack.Infraestructura.Servicio
+namespace InfoTrack.Infraestructura.Servicio;
+
+public class TurnoRepository : ITurnoRepository
 {
-    public class TurnoRepository : ITurnoRepository
+    private readonly DBInfotrackContext _dbContext;
+
+    public TurnoRepository(DBInfotrackContext dbContext)
     {
-        private readonly DBInfotrackContext _dbContext;
-        public TurnoRepository(DBInfotrackContext dbContext)
+        _dbContext = dbContext;
+    }
+
+    public async Task<Turno> CrearAsync(Turno turno)
+    {
+        var entity = new TurnoDTO
         {
-            _dbContext = dbContext;
-        }
+            NombreTurno = turno.NombreTurno,
+            Legajo = turno.Legajo ?? 0,
+            FechaDeCreacion = turno.FechaDeCreacion,
+            FechaUltimaModificacion = turno.FechaUltimaModificacion,
+            IdEstadoTurno = turno.IdEstadoTurno,
+            IdTramite = turno.IdTramite,
+            Telefono = turno.Telefono,
+        };
 
-        // Obtener el próximo turno pendiente
-        public async Task<TurnoDTO> ObtenerProximoTurnoAsync()
+        _dbContext.Turnos.Add(entity);
+        await _dbContext.SaveChangesAsync();
+
+        // Return hydrated domain model (includes Tramite/EstadoTurno).
+        var created = await _dbContext.Turnos
+            .AsNoTracking()
+            .Include(t => t.Tramite)
+            .Include(t => t.EstadoTurno)
+            .FirstAsync(t => t.IdTurno == entity.IdTurno);
+
+        return Map(created);
+    }
+
+    public async Task<Turno?> ObtenerPorIdAsync(int idTurno)
+    {
+        var entity = await _dbContext.Turnos
+            .AsNoTracking()
+            .Include(t => t.Tramite)
+            .Include(t => t.EstadoTurno)
+            .FirstOrDefaultAsync(t => t.IdTurno == idTurno);
+
+        return entity == null ? null : Map(entity);
+    }
+
+    public async Task<List<Turno>> ObtenerTodosAsync()
+    {
+        var entities = await _dbContext.Turnos
+            .AsNoTracking()
+            .Include(t => t.Tramite)
+            .Include(t => t.EstadoTurno)
+            .ToListAsync();
+
+        return entities.Select(Map).ToList();
+    }
+
+    public async Task<List<Turno>> ObtenerPendientesAsync()
+    {
+        var entities = await _dbContext.Turnos
+            .AsNoTracking()
+            .Where(t => t.IdEstadoTurno == (int)IdEstadoTurno.Pendiente)
+            .Include(t => t.Tramite)
+            .Include(t => t.EstadoTurno)
+            .ToListAsync();
+
+        return entities.Select(Map).ToList();
+    }
+
+    public async Task<Turno?> ObtenerProximoPendienteAsync()
+    {
+        var entity = await _dbContext.Turnos
+            .AsNoTracking()
+            .Where(t => t.IdEstadoTurno == (int)IdEstadoTurno.Pendiente)
+            .OrderBy(t => t.FechaDeCreacion)
+            .Include(t => t.Tramite)
+            .Include(t => t.EstadoTurno)
+            .FirstOrDefaultAsync();
+
+        return entity == null ? null : Map(entity);
+    }
+
+    public async Task<Turno?> ObtenerUltimoTurnoDeHoyUtcAsync()
+    {
+        var todayUtc = SystemClock.UtcTodayDate;
+        var entity = await _dbContext.Turnos
+            .AsNoTracking()
+            .Where(t => t.FechaDeCreacion.Date == todayUtc)
+            // Only consider valid turno codes like "A01" to avoid crashing the generator when legacy/test
+            // rows contain arbitrary strings (e.g. "UTCTEST").
+            .Where(t => t.NombreTurno != null
+                        && t.NombreTurno.Length == 3
+                        && EF.Functions.Like(t.NombreTurno, "[A-Z][0-9][0-9]"))
+            .OrderByDescending(t => t.FechaDeCreacion)
+            .FirstOrDefaultAsync();
+
+        return entity == null ? null : Map(entity);
+    }
+
+    public async Task<int> CantidadPersonasAdelanteAsync(int idTurno)
+    {
+        var turno = await _dbContext.Turnos.AsNoTracking().FirstOrDefaultAsync(t => t.IdTurno == idTurno);
+        if (turno == null) return 0;
+
+        return await _dbContext.Turnos
+            .AsNoTracking()
+            .Where(t => t.IdEstadoTurno == (int)IdEstadoTurno.Pendiente && t.FechaDeCreacion < turno.FechaDeCreacion)
+            .CountAsync();
+    }
+
+    public Task<int> ObtenerEstadoTurnoAsync(int idTurno)
+    {
+        return _dbContext.Turnos
+            .AsNoTracking()
+            .Where(t => t.IdTurno == idTurno)
+            .Select(t => t.IdEstadoTurno)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> ActualizarEstadoAsync(int idTurno, int idEstadoTurno, DateTime fechaUltimaModificacionUtc)
+    {
+        var entity = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.IdTurno == idTurno);
+        if (entity == null) return false;
+
+        entity.IdEstadoTurno = idEstadoTurno;
+        entity.FechaUltimaModificacion = fechaUltimaModificacionUtc;
+        await _dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> ActualizarTelefonoAsync(int idTurno, string? telefono)
+    {
+        var entity = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.IdTurno == idTurno);
+        if (entity == null) return false;
+
+        entity.Telefono = telefono;
+        await _dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    private static Turno Map(TurnoDTO dto)
+    {
+        return new Turno
         {
-            try
-            {
-                return await _dbContext.Turnos
-                .Where(t => t.IdEstadoTurno == 1)
-                .OrderBy(t => t.FechaDeCreacion)
-                .FirstOrDefaultAsync();
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            
-        }
-
-        // Obtener todos los turnos pendientes
-        public async Task<List<TurnoDTO>> ObtenerTurnosPendientesAsync()
-        {
-            return await _dbContext.Turnos
-                .Where(t => t.IdEstadoTurno == 1)
-                .ToListAsync();
-        }
-
-        // Contar cuántas personas están adelante en la fila
-        public async Task<int> CantidadPersonasAdelanteAsync(int idTurno)
-        {
-            var turno = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.IdTurno == idTurno);
-            return await _dbContext.Turnos
-                .Where(t => t.IdEstadoTurno == 1 && t.FechaDeCreacion < turno.FechaDeCreacion)
-                .CountAsync();
-        }
-
-
-        // Crear un nuevo turno
-        public async Task<bool> CrearTurnoAsync(TurnoDTO turno)
-        {
-            try
-            {
-                _dbContext.Turnos.Add(turno);
-                await _dbContext.SaveChangesAsync();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-            
-        }
-
-        public async Task<TurnoDTO> ObtenerUltimoTurnoDeHoy()
-        {
-            // Use UTC day boundary to avoid host/container timezone drift.
-            var todayUtc = SystemClock.UtcTodayDate;
-            var result = await _dbContext.Turnos
-                .Where(t => t.FechaDeCreacion.Date == todayUtc)
-                .OrderByDescending(t => t.FechaDeCreacion)
-                .FirstOrDefaultAsync();
-
-            return result;
-        }
-
-        public Task<int> ObtenerEstadoTurno(int idTurno)
-        {
-            return _dbContext.Turnos
-                .Where(t => t.IdTurno == idTurno)
-                .Select(t => t.IdEstadoTurno)
-                .FirstOrDefaultAsync();
-        }
+            IdTurno = dto.IdTurno,
+            NombreTurno = dto.NombreTurno,
+            Legajo = dto.Legajo,
+            FechaDeCreacion = dto.FechaDeCreacion,
+            FechaUltimaModificacion = dto.FechaUltimaModificacion,
+            IdEstadoTurno = dto.IdEstadoTurno,
+            IdTramite = dto.IdTramite,
+            Telefono = dto.Telefono,
+            EstadoTurno = dto.EstadoTurno == null
+                ? null
+                : new EstadoTurno
+                {
+                    IdEstadoTurno = (IdEstadoTurno)dto.EstadoTurno.IdEstadoTurno,
+                    Descripcion = dto.EstadoTurno.Descripcion,
+                },
+            Tramite = dto.Tramite == null
+                ? null
+                : new Tramite
+                {
+                    IdTramite = dto.Tramite.IdTramite,
+                    Descripcion = dto.Tramite.Descripcion,
+                },
+        };
     }
 }

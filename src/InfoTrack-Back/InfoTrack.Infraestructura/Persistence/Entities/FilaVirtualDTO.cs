@@ -6,16 +6,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace InfoTrack.Dominio.Models
+namespace InfoTrack.Infraestructura.Persistence.Entities
 {
-    public class NotificacionDTO
+    public class FilaVirtualDTO
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int IdNotificacion { get; set; }
-
-        public string Mensaje { get; set; } = string.Empty;
-        public DateTime FechaEnvio { get; set; }
+        public int IdFilaVirtual { get; set; }
 
         public int IdTurno { get; set; }
         [ForeignKey("IdTurno")]

@@ -15,6 +15,6 @@ namespace InfoTrack.Dominio.Models
         public DateTime FechaEnvio { get; set; }
 
         public int IdTurno { get; set; }
-        public virtual TurnoDTO? Turno { get; set; }
+        public virtual Turno? Turno { get; set; }
     }
 }

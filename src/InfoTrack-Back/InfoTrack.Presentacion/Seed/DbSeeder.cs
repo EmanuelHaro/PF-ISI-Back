@@ -1,8 +1,9 @@
-using InfoTrack.Dominio.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using InfoTrack.Utilities;
+using InfoTrack.Infraestructura.Persistence;
+using InfoTrack.Infraestructura.Persistence.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace InfoTrack.Presentacion.Seed
 {

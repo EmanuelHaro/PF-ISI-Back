@@ -1,70 +1,24 @@
-﻿using AutoMapper;
-using InfoTrack.Infraestructura.Contrato;
-using InfoTrack.Services.Contrato;
+using InfoTrack.Aplicacion.Contrato;
 using InfoTrack.Dominio.Models;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using InfoTrack.Services.Contrato;
 
-namespace InfoTrack.Services.Servicio
+namespace InfoTrack.Services.Servicio;
+
+public class EstadoTurnoServicio : IEstadoTurnoServicio
 {
-    public class EstadoTurnoServicio: IEstadoTurnoServicio
+    private readonly IEstadoTurnoRepository _estadoTurnoRepository;
+
+    public EstadoTurnoServicio(IEstadoTurnoRepository estadoTurnoRepository)
     {
-        private readonly IMapper _mapper;
-        private readonly ICrudRepositorio<EstadoTurnoDTO> _modeloRepositorio;
+        _estadoTurnoRepository = estadoTurnoRepository;
+    }
 
-        public EstadoTurnoServicio(IMapper mapper,ICrudRepositorio<EstadoTurnoDTO> modeloRepositorio)
-        {
-            _mapper = mapper;
-            _modeloRepositorio = modeloRepositorio;
-        }
+    public Task<List<EstadoTurno>> ListarEstadoTurnos() => _estadoTurnoRepository.ListarAsync();
 
-
-        public async Task<List<EstadoTurno>> ListarEstadoTurnos()
-        {
-            try
-            {
-                List<EstadoTurnoDTO> listaEstadoTurno = new List<EstadoTurnoDTO>();
-                var listaDB = await _modeloRepositorio.Obtener().ToListAsync();
-
-                foreach (var estadoTurno in listaDB)
-                {
-                    listaEstadoTurno.Add(estadoTurno);
-                }
-
-                List<EstadoTurno> lista = _mapper.Map<List<EstadoTurno>>(listaEstadoTurno);
-                return lista;
-
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public async Task<EstadoTurno> ObtenerEstadoTurno(int idEstadoTurno)
-        {
-            try
-            {
-                var dbEstadoTurno = await _modeloRepositorio.Obtener(c => c.IdEstadoTurno == idEstadoTurno).FirstOrDefaultAsync();
-
-                if (dbEstadoTurno == null)
-                {
-                    throw new TaskCanceledException("No se encontraron resultados");
-                }
-
-                var estTurno = _mapper.Map<EstadoTurno>(dbEstadoTurno);
-
-                return estTurno;
-
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
+    public async Task<EstadoTurno> ObtenerEstadoTurno(int idEstadoTurno)
+    {
+        var estado = await _estadoTurnoRepository.ObtenerPorIdAsync(idEstadoTurno);
+        return estado ?? throw new TaskCanceledException("No se encontraron resultados");
     }
 }
+
