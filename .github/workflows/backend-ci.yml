@@ -41,7 +41,6 @@ jobs:
 
       - name: Docker build (backend-net)
         # Validate Dockerfile builds; no push/artifacts (free plan friendly).
-        working-directory: .
         run: docker build -f Dockerfile -t infotrack-backend-net:ci .
 
       - name: Generate coverage summary
