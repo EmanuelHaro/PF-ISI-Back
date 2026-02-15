@@ -1,0 +1,90 @@
+name: backend-ci
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/InfoTrack-Back/**"
+      - "docker-compose.yml"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "src/InfoTrack-Back/**"
+      - "docker-compose.yml"
+      - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/InfoTrack-Back
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+
+      - name: Restore
+        run: dotnet restore InfoTrack.sln
+
+      - name: Build
+        run: dotnet build InfoTrack.sln -c Release --no-restore
+
+  smoke-docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start backend stack (SQL Server + backend-net)
+        env:
+          SA_PASSWORD: ChangeThis_123!
+          BACKEND_DB_NAME: InfoTrackDB
+          CHATBOT_DB_NAME: KnowledgeBaseDB
+          JWT_SECRET_KEY: dev-super-secret-key-change-me-please-change-this-key
+          SEED_ADMIN_USERNAME: admin
+          SEED_ADMIN_PASSWORD: admin123
+        run: |
+          docker compose up -d --build backend-net
+
+      - name: Wait for backend to be ready
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://localhost:5132/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend did not become ready in time"
+          docker compose ps
+          docker compose logs backend-net --no-color || true
+          exit 1
+
+      - name: Smoke test auth endpoints
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -fsS -X POST http://localhost:5132/api/Autenticacion/LogIn \
+            -H 'Content-Type: application/json' \
+            -d '{"User":"admin","Password":"admin123"}' \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          test -n "$TOKEN"
+
+          curl -fsS -X POST http://localhost:5132/api/Autenticacion/ValidarToken \
+            -H 'Content-Type: application/json' \
+            -d "\"$TOKEN\"" \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["valid"] is True'
+
+          # Ensure protected endpoint rejects missing token.
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5132/api/Fila/ObtenerFila)
+          test "$code" = "401"
+
+      - name: Tear down
+        if: always()
+        run: |
+          docker compose down -v
