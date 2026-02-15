@@ -10,6 +10,13 @@ on:
     paths:
       - "src/InfoTrack-Chatbot/**"
       - ".github/workflows/chatbot-ci.yml"
+  workflow_dispatch:
+    inputs:
+      push_images:
+        description: "Push Docker image(s) to the registry"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -28,7 +35,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Login to registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.push_images)
         uses: docker/login-action@v3
         with:
           registry: ${{ vars.REGISTRY_HOST }}
@@ -52,12 +59,13 @@ jobs:
         run: uv run pytest -q
 
       - name: Docker build (chatbot-api)
-        # PRs: build only. main: build + push to self-hosted registry.
+        # PRs: build only. main / workflow_dispatch: build + push to self-hosted registry.
         uses: docker/build-push-action@v6
         with:
           context: src/InfoTrack-Chatbot
           file: src/InfoTrack-Chatbot/Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          platforms: linux/amd64
+          push: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.push_images) }}
           tags: |
             ${{ vars.REGISTRY_HOST }}/${{ vars.CHATBOT_IMAGE }}:sha-${{ github.sha }}
             ${{ vars.REGISTRY_HOST }}/${{ vars.CHATBOT_IMAGE }}:latest
