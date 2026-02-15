@@ -95,6 +95,11 @@ public class TurnoRepository : ITurnoRepository
         var entity = await _dbContext.Turnos
             .AsNoTracking()
             .Where(t => t.FechaDeCreacion.Date == todayUtc)
+            // Only consider valid turno codes like "A01" to avoid crashing the generator when legacy/test
+            // rows contain arbitrary strings (e.g. "UTCTEST").
+            .Where(t => t.NombreTurno != null
+                        && t.NombreTurno.Length == 3
+                        && EF.Functions.Like(t.NombreTurno, "[A-Z][0-9][0-9]"))
             .OrderByDescending(t => t.FechaDeCreacion)
             .FirstOrDefaultAsync();
 
@@ -171,4 +176,3 @@ public class TurnoRepository : ITurnoRepository
         };
     }
 }
-
