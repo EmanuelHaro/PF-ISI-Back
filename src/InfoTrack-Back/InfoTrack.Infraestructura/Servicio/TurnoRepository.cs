@@ -1,5 +1,6 @@
 ﻿using InfoTrack.Infraestructura.Contrato;
 using InfoTrack.Dominio.Models;
+using InfoTrack.Utilities;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -70,8 +71,10 @@ namespace InfoTrack.Infraestructura.Servicio
 
         public async Task<TurnoDTO> ObtenerUltimoTurnoDeHoy()
         {
+            // Use UTC day boundary to avoid host/container timezone drift.
+            var todayUtc = SystemClock.UtcTodayDate;
             var result = await _dbContext.Turnos
-                .Where(t => t.FechaDeCreacion.Date == DateTime.Today.Date)
+                .Where(t => t.FechaDeCreacion.Date == todayUtc)
                 .OrderByDescending(t => t.FechaDeCreacion)
                 .FirstOrDefaultAsync();
 
@@ -87,4 +90,3 @@ namespace InfoTrack.Infraestructura.Servicio
         }
     }
 }
-
