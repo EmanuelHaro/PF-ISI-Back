@@ -36,9 +36,13 @@ jobs:
       - name: Build
         run: dotnet build InfoTrack.sln -c Release --no-restore
 
+      - name: Test
+        run: dotnet test InfoTrack.sln -c Release --no-build
+
   smoke-docker-compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
 
