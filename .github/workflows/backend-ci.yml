@@ -37,7 +37,23 @@ jobs:
         run: dotnet build InfoTrack.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test InfoTrack.sln -c Release --no-build
+        run: dotnet test InfoTrack.sln -c Release --no-build --collect:"XPlat Code Coverage"
+
+      - name: Generate coverage summary
+        uses: danielpalme/ReportGenerator-GitHub-Action@5
+        with:
+          reports: "src/InfoTrack-Back/**/coverage.cobertura.xml"
+          targetdir: "coveragereport-backend"
+          reporttypes: "MarkdownSummary"
+
+      - name: Publish coverage to job summary
+        run: cat ../../coveragereport-backend/Summary.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: coveragereport-backend
 
   smoke-docker-compose:
     runs-on: ubuntu-latest
