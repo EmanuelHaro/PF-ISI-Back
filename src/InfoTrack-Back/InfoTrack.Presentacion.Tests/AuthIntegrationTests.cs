@@ -5,6 +5,7 @@ using Xunit;
 
 namespace InfoTrack.Presentacion.Tests;
 
+[Trait("Category", "Integration")]
 public class AuthIntegrationTests : IClassFixture<ApiFixture>
 {
     private readonly ApiFixture _fx;
@@ -57,4 +58,3 @@ public class AuthIntegrationTests : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
     }
 }
-
