@@ -2,8 +2,7 @@ using InfoTrack.Dominio.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using System.Security.Cryptography;
-using System.Text;
+using InfoTrack.Utilities;
 
 namespace InfoTrack.Presentacion.Seed
 {
@@ -34,21 +33,9 @@ namespace InfoTrack.Presentacion.Seed
             context.Usuarios.Add(new UsuarioDTO
             {
                 Username = username,
-                Contraseña = Sha256Hex(password)
+                Contraseña = PasswordHasher.HashForStorage(password)
             });
             context.SaveChanges();
-        }
-
-        private static string Sha256Hex(string input)
-        {
-            using var sha256Hash = SHA256.Create();
-            var bytes = sha256Hash.ComputeHash(Encoding.UTF8.GetBytes(input));
-            var builder = new StringBuilder(bytes.Length * 2);
-            for (var i = 0; i < bytes.Length; i++)
-            {
-                builder.Append(bytes[i].ToString("x2"));
-            }
-            return builder.ToString();
         }
     }
 }
