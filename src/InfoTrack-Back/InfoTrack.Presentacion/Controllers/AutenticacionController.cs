@@ -12,6 +12,7 @@ using InfoTrack.Dominio;
 using System.Numerics;
 using InfoTrack.Aplicacion.Contrato;
 using System.Security.Cryptography;
+using Microsoft.Extensions.Hosting;
 
 namespace InfoTrack.Presentacion.Controllers
 {
@@ -20,9 +21,12 @@ namespace InfoTrack.Presentacion.Controllers
     public class AutenticacionController : ControllerBase
     {
         private readonly IJwtService _jwtServicio;
-        public AutenticacionController(IJwtService jwtService)
+        private readonly IHostEnvironment _env;
+
+        public AutenticacionController(IJwtService jwtService, IHostEnvironment env)
         {
             _jwtServicio = jwtService;
+            _env = env;
         }
 
 
@@ -33,6 +37,11 @@ namespace InfoTrack.Presentacion.Controllers
             var responseApi = new ResponseAPI<bool>();
             try
             {
+                if (request == null || string.IsNullOrWhiteSpace(request.User) || string.IsNullOrWhiteSpace(request.Password))
+                {
+                    return StatusCode(StatusCodes.Status400BadRequest, new { error = "Body invalido: se requiere User y Password." });
+                }
+
                 var token = await _jwtServicio.LogIn(request);
 
                 if (token != "")
@@ -45,14 +54,20 @@ namespace InfoTrack.Presentacion.Controllers
                 {
                     responseApi.EsCorrecto = false;
                     responseApi.Mensaje = "key no generada";
-                    return StatusCode(StatusCodes.Status401Unauthorized, new { token = " " });
+                    return StatusCode(StatusCodes.Status401Unauthorized,
+                        _env.IsDevelopment()
+                            ? new { token = " ", error = responseApi.Mensaje }
+                            : new { token = " " });
                 }
             }
             catch (Exception ex)
             {
                 responseApi.EsCorrecto = false;
                 responseApi.Mensaje = ex.Message;
-                return StatusCode(StatusCodes.Status401Unauthorized, new { token = " " });
+                return StatusCode(StatusCodes.Status401Unauthorized,
+                    _env.IsDevelopment()
+                        ? new { token = " ", error = responseApi.Mensaje }
+                        : new { token = " " });
             }
 
 
