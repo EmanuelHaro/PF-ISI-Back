@@ -62,11 +62,40 @@ class FakeChatbotUseCase:
     def is_llm_available(self) -> bool:
         return True
 
+    def is_retrieval_available(self) -> bool:
+        return True
+
+
+class FakeChatbotUnavailableUseCase(FakeChatbotUseCase):
+    def is_llm_available(self) -> bool:
+        return False
+
+
+class FakeChatbotRetrievalUnavailableUseCase(FakeChatbotUseCase):
+    def is_retrieval_available(self) -> bool:
+        return False
+
 
 def create_test_client() -> TestClient:
     app = FastAPI()
     app.include_router(chatbot_router)
     app.dependency_overrides[get_chatbot_use_case] = lambda: FakeChatbotUseCase()
+    app.dependency_overrides[get_logging_service] = lambda: FakeLogger()
+    return TestClient(app)
+
+
+def create_test_client_unavailable() -> TestClient:
+    app = FastAPI()
+    app.include_router(chatbot_router)
+    app.dependency_overrides[get_chatbot_use_case] = lambda: FakeChatbotUnavailableUseCase()
+    app.dependency_overrides[get_logging_service] = lambda: FakeLogger()
+    return TestClient(app)
+
+
+def create_test_client_retrieval_unavailable() -> TestClient:
+    app = FastAPI()
+    app.include_router(chatbot_router)
+    app.dependency_overrides[get_chatbot_use_case] = lambda: FakeChatbotRetrievalUnavailableUseCase()
     app.dependency_overrides[get_logging_service] = lambda: FakeLogger()
     return TestClient(app)
 
@@ -151,3 +180,22 @@ def test_chatbot_provider_check():
     response = client.get("/chatbot/ollama/check")
     assert response.status_code == 200
     assert response.json() == {"state": "running"}
+
+
+def test_chatbot_messages_returns_503_when_provider_unavailable():
+    client = create_test_client_unavailable()
+    payload = {"historial": [], "mensaje": "hola 2"}
+    response = client.post("/chatbot/messages", json=payload)
+    assert response.status_code == 503
+
+
+def test_chatbot_query_returns_503_when_provider_unavailable():
+    client = create_test_client_retrieval_unavailable()
+    response = client.post("/chatbot/query", params={"query": "inscripcion"})
+    assert response.status_code == 503
+
+
+def test_chatbot_query_works_when_llm_unavailable_but_retrieval_available():
+    client = create_test_client_unavailable()
+    response = client.post("/chatbot/query", params={"query": "inscripcion"})
+    assert response.status_code == 200

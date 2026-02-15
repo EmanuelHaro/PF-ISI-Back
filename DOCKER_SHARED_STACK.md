@@ -6,6 +6,7 @@ Objetivo: levantar en una sola máquina los servicios principales con un SQL Ser
 
 - `sqlserver`: motor SQL Server único.
 - `sql-init`: crea las bases si no existen:
+  - Nota: el usuario inicial se crea desde el backend (.NET) al arrancar, no desde `sql-init`.
   - `${BACKEND_DB_NAME}` para `.NET`
   - `${CHATBOT_DB_NAME}` para chatbot
 - `backend-net`: API ASP.NET (`InfoTrack-Back`).
@@ -18,6 +19,19 @@ Copiar `.env.example` a `.env` y ajustar:
 - `SA_PASSWORD`
 - `BACKEND_DB_NAME`
 - `CHATBOT_DB_NAME`
+- `OPENAI_API_KEY` (requerida si usas OpenAI)
+- `ADMIN_USERNAME` / `ADMIN_PASSWORD` (usuario inicial para login en .NET)
+
+Convencion recomendada:
+- `PF-ISI-Back/.env` (no se commitea): fuente unica en dev para:
+  - interpolacion de `${VARS}` en `docker-compose.yml`
+  - inyeccion de variables al contenedor de chatbot via `env_file: ./.env`
+- `PF-ISI-Back/.env.example`: template sin secretos.
+- `src/InfoTrack-Chatbot/.env.example`: template del servicio (referencia).
+
+Defaults:
+- LLM y embeddings por defecto: `openai`.
+- Override a Ollama: `LLM_PROVIDER=ollama` / `EMBEDDING_PROVIDER=ollama`.
 
 ## Levantar stack
 

@@ -17,6 +17,8 @@ DB_USERNAME = os.getenv("DB_USERNAME", "")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DATABASE = os.getenv("DATABASE", "KnowledgeBaseDB")
 ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 17 for SQL Server")
+DB_ENCRYPT = os.getenv("DB_ENCRYPT", "")
+DB_TRUST_SERVER_CERT = os.getenv("DB_TRUST_SERVER_CERT", "")
 
 _ENGINE = None
 
@@ -24,6 +26,10 @@ _ENGINE = None
 def _build_sqlserver_url() -> URL:
     drivername = DB_DRIVER or "mssql+pyodbc"
     query = {"driver": ODBC_DRIVER}
+    if DB_ENCRYPT:
+        query["Encrypt"] = DB_ENCRYPT
+    if DB_TRUST_SERVER_CERT:
+        query["TrustServerCertificate"] = DB_TRUST_SERVER_CERT
     if not DB_USERNAME and not DB_PASSWORD:
         query["trusted_connection"] = "yes"
 

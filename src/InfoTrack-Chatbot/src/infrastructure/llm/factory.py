@@ -5,7 +5,9 @@ from infrastructure.llm.openai_provider import OpenAILLMProvider
 
 
 def build_llm_provider():
-    provider = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+    # Default to OpenAI: local dev/prod typically provides OPENAI_API_KEY.
+    # Ollama remains available as an override via LLM_PROVIDER=ollama.
+    provider = os.getenv("LLM_PROVIDER", "openai").strip().lower()
 
     if provider == "openai":
         model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")

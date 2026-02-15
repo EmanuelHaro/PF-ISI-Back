@@ -1,13 +1,17 @@
 import os
+import asyncio
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from config.database import create_db_and_tables
 from models.chat_message import ChatMessage  # noqa: F401
 from models.faq import FAQ  # noqa: F401
+from models.faq_vector_sync_task import FAQVectorSyncTask  # noqa: F401
 from routes.faq import faq_router
 from routes.chatbot import chatbot_router
 from services.logging_service import get_logging_service
+from services.vector_sync_worker import run_vector_sync_worker
 
 app = FastAPI(root_path="/api/v1",
                 title="API de Base de Conocimientos y Chatbot",
@@ -34,9 +38,22 @@ app.add_middleware(
 app.include_router(faq_router)
 app.include_router(chatbot_router)
 
+_vector_sync_stop_event = asyncio.Event()
+_vector_sync_task = None
+
+
 @app.on_event("startup")
-def on_startup():
+async def on_startup():
     create_db_and_tables()
+    global _vector_sync_task
+    _vector_sync_task = asyncio.create_task(run_vector_sync_worker(_vector_sync_stop_event))
+
+
+@app.on_event("shutdown")
+async def on_shutdown():
+    _vector_sync_stop_event.set()
+    if _vector_sync_task is not None:
+        await _vector_sync_task
 
 # Middleware to log each incoming request
 @app.middleware("http")
@@ -51,6 +68,11 @@ async def log_requests(request: Request, call_next):
 @app.get("/ping/", description="Verificar que la API está en línea")
 def ping():
     return {"ping": "pong"}
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/api/v1/docs")
 
 
 if __name__ == "__main__":

@@ -18,3 +18,6 @@ class VectorStore(Protocol):
 
     async def delete_faq(self, faq_id: int) -> None:
         """Delete an FAQ from the vector index."""
+
+    def is_available(self) -> bool:
+        """Return whether retrieval backend and embeddings are available."""

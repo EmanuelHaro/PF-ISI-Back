@@ -45,7 +45,7 @@ services:
       ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:-ChangeThis_123!};TrustServerCertificate=True;Encrypt=False;
       JwtConfig__key: ${JWT_SECRET_KEY:-dev-super-secret-key-change-me-please-change-this-key}
       SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-admin}
-      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-admin}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-admin123}
       WhatsAppMeta__ApiUrl: ${WHATSAPP_META_API_URL:-https://graph.facebook.com/v22.0/}
       WhatsAppMeta__PhoneId: ${WHATSAPP_META_PHONE_ID:-}
       WhatsAppMeta__AccessToken: ${WHATSAPP_META_ACCESS_TOKEN:-}
@@ -60,6 +60,10 @@ services:
       context: ./src/InfoTrack-Chatbot
       dockerfile: Dockerfile
     container_name: infotrack-chatbot-api
+    env_file:
+      # Single source for secrets/provider config in local dev.
+      # Note: compose also reads ./.env for ${VAR} interpolation.
+      - ./.env
     environment:
       DB_DRIVER: mssql+pyodbc
       DB_SERVER: sqlserver
@@ -68,6 +72,8 @@ services:
       DB_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
       DATABASE: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
       ODBC_DRIVER: ODBC Driver 18 for SQL Server
+      DB_ENCRYPT: "yes"
+      DB_TRUST_SERVER_CERT: "yes"
       CHROMA_PATH: /app/src/chroma
       CHATBOT_HOST: 0.0.0.0
       CHATBOT_PORT: 8080
