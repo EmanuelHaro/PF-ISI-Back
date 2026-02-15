@@ -46,6 +46,9 @@ services:
       JwtConfig__key: ${JWT_SECRET_KEY:-dev-super-secret-key-change-me-please-change-this-key}
       SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-admin}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-admin}
+      WhatsAppMeta__ApiUrl: ${WHATSAPP_META_API_URL:-https://graph.facebook.com/v22.0/}
+      WhatsAppMeta__PhoneId: ${WHATSAPP_META_PHONE_ID:-}
+      WhatsAppMeta__AccessToken: ${WHATSAPP_META_ACCESS_TOKEN:-}
     ports:
       - "5132:8080"
     depends_on:
