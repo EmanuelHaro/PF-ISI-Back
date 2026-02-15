@@ -1,0 +1,41 @@
+name: chatbot-ci
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/InfoTrack-Chatbot/**"
+      - ".github/workflows/chatbot-ci.yml"
+  pull_request:
+    paths:
+      - "src/InfoTrack-Chatbot/**"
+      - ".github/workflows/chatbot-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/InfoTrack-Chatbot
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v3
+
+      - name: Install deps (including dev)
+        run: uv sync --frozen --dev
+
+      - name: Run tests (offline mode)
+        env:
+          EMBEDDING_PROVIDER: dummy
+          DUMMY_EMBEDDING_DIM: "16"
+        run: uv run pytest -q
+
