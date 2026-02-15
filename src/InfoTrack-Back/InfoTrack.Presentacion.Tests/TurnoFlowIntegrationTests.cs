@@ -5,6 +5,7 @@ using Xunit;
 
 namespace InfoTrack.Presentacion.Tests;
 
+[Trait("Category", "Integration")]
 public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
 {
     private readonly ApiFixture _fx;
@@ -160,4 +161,3 @@ public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
         Assert.Equal("5493816790844", stored);
     }
 }
-
