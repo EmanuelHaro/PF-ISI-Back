@@ -3,13 +3,14 @@ using InfoTrack.Infraestructura.Contrato;
 using InfoTrack.Services.Contrato;
 using InfoTrack.Dominio;
 using InfoTrack.Dominio.Models;
+using InfoTrack.Utilities;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 
 namespace InfoTrack.Services.Servicio
 {
@@ -24,43 +25,46 @@ namespace InfoTrack.Services.Servicio
             _modeloRepositorio = modeloRepositorio;
         }
 
-        public Task<bool> Buscar(string nombreUsuario, string Clave)
+        public async Task<bool> Buscar(string nombreUsuario, string Clave)
         {
             var responseApi = new ResponseAPI<UsuarioDTO>();
-            var usuarioDTO = new UsuarioDTO();
 
             try
             {
-                string encryptedPassword;
-                using (SHA256 sha256Hash = SHA256.Create())
-                {
-                    byte[] bytes = sha256Hash.ComputeHash(Encoding.UTF8.GetBytes(Clave));
-                    StringBuilder builder = new StringBuilder();
-                    for (int i = 0; i < bytes.Length; i++)
-                    {
-                        builder.Append(bytes[i].ToString("x2"));
-                    }
-                    encryptedPassword = builder.ToString();
-                }
-
-                usuarioDTO = _modeloRepositorio.Obtener(p => p.Username == nombreUsuario && p.Contraseña == encryptedPassword).FirstOrDefault();
+                var usuarioDTO = await _modeloRepositorio
+                    .Obtener(p => p.Username == nombreUsuario)
+                    .FirstOrDefaultAsync();
 
                 if (usuarioDTO == null)
                 {
                     responseApi.Mensaje = "Usuario o contraseña incorrecta";
                     responseApi.EsCorrecto = false;
-                    return Task.FromResult(false);
+                    return false;
+                }
+
+                if (!PasswordHasher.VerifyAndMaybeUpgrade(usuarioDTO.Contraseña, Clave, out var upgradedHash))
+                {
+                    responseApi.Mensaje = "Usuario o contraseña incorrecta";
+                    responseApi.EsCorrecto = false;
+                    return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(upgradedHash))
+                {
+                    // Transparent upgrade from legacy SHA256 hex to bcrypt.
+                    usuarioDTO.Contraseña = upgradedHash;
+                    await _modeloRepositorio.Modificar(usuarioDTO);
                 }
 
                 responseApi.Mensaje = "Usuario encontrado";
                 responseApi.EsCorrecto = true;
-                return Task.FromResult(true);
+                return true;
             }
             catch (Exception ex)
             {
                 responseApi.Mensaje = ex.Message;
                 responseApi.EsCorrecto = false;
-                return Task.FromResult(false);
+                return false;
             }
         }
 
