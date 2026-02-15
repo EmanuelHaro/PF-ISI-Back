@@ -39,6 +39,11 @@ jobs:
       - name: Test
         run: dotnet test InfoTrack.sln -c Release --no-build --filter "Category!=Integration" --collect:"XPlat Code Coverage"
 
+      - name: Docker build (backend-net)
+        # Validate Dockerfile builds; no push/artifacts (free plan friendly).
+        working-directory: .
+        run: docker build -f Dockerfile -t infotrack-backend-net:ci .
+
       - name: Generate coverage summary
         uses: danielpalme/ReportGenerator-GitHub-Action@5
         with:

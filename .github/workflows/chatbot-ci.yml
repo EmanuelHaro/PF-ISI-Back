@@ -39,3 +39,8 @@ jobs:
           EMBEDDING_PROVIDER: dummy
           DUMMY_EMBEDDING_DIM: "16"
         run: uv run pytest -q
+
+      - name: Docker build (chatbot-api)
+        # Validate Dockerfile builds; no push/artifacts (free plan friendly).
+        working-directory: ../..
+        run: docker build -f src/InfoTrack-Chatbot/Dockerfile -t infotrack-chatbot-api:ci src/InfoTrack-Chatbot
