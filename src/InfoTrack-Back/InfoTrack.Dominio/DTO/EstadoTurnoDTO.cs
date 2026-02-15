@@ -14,5 +14,5 @@ public class EstadoTurnoDTO
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     public int IdEstadoTurno { get; set; }
 
-    public string Descripcion { get; set; }
+    public string Descripcion { get; set; } = string.Empty;
 }

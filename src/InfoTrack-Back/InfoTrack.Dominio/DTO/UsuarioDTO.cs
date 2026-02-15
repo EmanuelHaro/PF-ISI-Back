@@ -12,7 +12,7 @@ namespace InfoTrack.Dominio.Models
         [Key]
         public int IdUsuario { get; set; }
 
-        public string Username { get; set; }
-        public string Contraseña { get; set; }
+        public string Username { get; set; } = string.Empty;
+        public string Contraseña { get; set; } = string.Empty;
     }
 }

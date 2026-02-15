@@ -3,7 +3,7 @@
     public class EstadoTurno
     {
         public IdEstadoTurno IdEstadoTurno { get; set; }
-        public string Descripcion { get; set; }
+        public string Descripcion { get; set; } = string.Empty;
 
     }
 
