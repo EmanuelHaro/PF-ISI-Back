@@ -21,5 +21,7 @@ namespace InfoTrack.Aplicacion.Contrato
         Task<int> CantidadPersonasAdelanteAsync(int idTurno);
 
         Task<int> ObtenerEstadoTurno(int idTurno);
+
+        Task<bool> ActualizarTelefonoTurno(int idTurno, string? telefono);
     }
 }

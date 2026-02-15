@@ -24,7 +24,7 @@ namespace InfoTrack.Aplicacion.Servicio
 
         public JwtService(IUsuarioServicio usuarioServicio, IConfiguration config)
         {
-            secretKey = config.GetSection("JwtConfig").GetSection("key").ToString();
+            secretKey = config["JwtConfig:key"] ?? "dev-super-secret-key-change-me-please-change-this-key";
             _usuarioServicio = usuarioServicio;
         }
 
@@ -50,7 +50,7 @@ namespace InfoTrack.Aplicacion.Servicio
                     var tokenDescriptor = new SecurityTokenDescriptor
                     {
                         Subject = claims,
-                        Expires = DateTime.UtcNow.AddMinutes(2),
+                        Expires = DateTime.UtcNow.AddHours(8),
                         SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256Signature)
                     };
 
