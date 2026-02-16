@@ -3,6 +3,7 @@ import os
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from sqlalchemy.engine import URL
 from sqlmodel import create_engine
+import pyodbc
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
@@ -21,6 +22,54 @@ DB_ENCRYPT = os.getenv("DB_ENCRYPT", "")
 DB_TRUST_SERVER_CERT = os.getenv("DB_TRUST_SERVER_CERT", "")
 
 _ENGINE = None
+
+
+def _sqlserver_master_conn_str() -> str:
+    server = DB_SERVER
+    if DB_PORT:
+        # SQL Server ODBC expects comma-separated host,port.
+        server = f"{DB_SERVER},{DB_PORT}"
+
+    parts = [
+        f"DRIVER={{{ODBC_DRIVER}}}",
+        f"SERVER={server}",
+        "DATABASE=master",
+    ]
+    if DB_USERNAME:
+        parts.append(f"UID={DB_USERNAME}")
+    if DB_PASSWORD:
+        parts.append(f"PWD={DB_PASSWORD}")
+    if DB_ENCRYPT:
+        parts.append(f"Encrypt={DB_ENCRYPT}")
+    if DB_TRUST_SERVER_CERT:
+        parts.append(f"TrustServerCertificate={DB_TRUST_SERVER_CERT}")
+    return ";".join(parts) + ";"
+
+
+def ensure_database_exists() -> None:
+    if DB_PROVIDER != "sqlserver":
+        return
+
+    # On Linux containers we don't support Windows Integrated Auth; require explicit credentials.
+    if not DB_USERNAME or not DB_PASSWORD:
+        return
+
+    conn_str = _sqlserver_master_conn_str()
+    with pyodbc.connect(conn_str, autocommit=True) as conn:
+        cur = conn.cursor()
+        # Use QUOTENAME to safely create DB by name.
+        cur.execute(
+            """
+            DECLARE @db sysname = ?;
+            IF DB_ID(@db) IS NULL
+            BEGIN
+                DECLARE @sql nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@db) + N';';
+                EXEC (@sql);
+            END
+            """,
+            DATABASE,
+        )
+        cur.close()
 
 
 def _build_sqlserver_url() -> URL:
@@ -68,6 +117,7 @@ def get_connection_url() -> URL:
 def get_engine():
     global _ENGINE
     if _ENGINE is None:
+        ensure_database_exists()
         _ENGINE = create_engine(get_connection_url(), pool_pre_ping=True)
     return _ENGINE
 

@@ -99,6 +99,7 @@ using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER M
 {
     var services = serviceScope.ServiceProvider;
     var context = services.GetRequiredService<DBInfotrackContext>();
+    DatabaseBootstrap.EnsureSqlServerDatabaseExists(builder.Configuration.GetConnectionString("InfoTrackConnection"));
     context.Database.Migrate();
 
     DbSeeder.SeedAdminUser(context, builder.Configuration, app.Environment);
