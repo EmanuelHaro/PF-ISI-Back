@@ -38,9 +38,24 @@ namespace InfoTrack.Infraestructura.Servicio
             var payload = new
             {
                 messaging_product = "whatsapp",
-                to = numeroFinal, // Ahora enviará 54381155616705
-                type = "text",
-                text = new { body = mensaje }
+                to = numeroFinal,
+                type = "template",
+                template = new
+                {
+                    name = "aviso_turno_ventanilla", // El nombre exacto que le pusiste en Meta
+                    language = new { code = "es" },
+                    components = new[]
+                    {
+                        new
+                        {
+                            type = "body",
+                            parameters = new[]
+                            {
+                                new { type = "text", text = mensaje } // Aquí inyectás el {{1}}
+                            }
+                        }
+                    }
+                }
             };
 
             // ... código de envío ...
