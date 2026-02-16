@@ -19,10 +19,10 @@ public class FilaRepository : IFilaRepository
     {
         var entities = await _dbContext.FilasVirtuales
             .AsNoTracking()
-            .Include(f => f.Turno)
-                .ThenInclude(t => t.Tramite)
-            .Include(f => f.Turno)
-                .ThenInclude(t => t.EstadoTurno)
+            .Include(f => f.Turno!)
+                .ThenInclude(t => t!.Tramite)
+            .Include(f => f.Turno!)
+                .ThenInclude(t => t!.EstadoTurno)
             .ToListAsync();
 
         return entities.Select(Map).ToList();
@@ -33,8 +33,8 @@ public class FilaRepository : IFilaRepository
         var entity = await _dbContext.FilasVirtuales
             .AsNoTracking()
             .Include(f => f.Turno)
-            .Where(f => f.Turno.IdEstadoTurno == (int)IdEstadoTurno.Atendiendo)
-            .OrderByDescending(f => f.Turno.FechaDeCreacion)
+            .Where(f => f.Turno != null && f.Turno.IdEstadoTurno == (int)IdEstadoTurno.Atendiendo)
+            .OrderByDescending(f => f.Turno!.FechaDeCreacion)
             .FirstOrDefaultAsync();
 
         return entity == null ? null : Map(entity);
@@ -47,7 +47,7 @@ public class FilaRepository : IFilaRepository
         var entity = await _dbContext.FilasVirtuales
             .AsNoTracking()
             .Include(f => f.Turno)
-            .FirstOrDefaultAsync(f => f.Turno.Legajo == legajo);
+            .FirstOrDefaultAsync(f => f.Turno != null && f.Turno.Legajo == legajo);
 
         return entity == null ? null : Map(entity);
     }
@@ -108,4 +108,3 @@ public class FilaRepository : IFilaRepository
         };
     }
 }
-
