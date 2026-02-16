@@ -78,3 +78,10 @@ jobs:
           tags: |
             ${{ vars.REGISTRY_HOST }}/${{ vars.CHATBOT_IMAGE }}:sha-${{ github.sha }}
             ${{ vars.REGISTRY_HOST }}/${{ vars.CHATBOT_IMAGE }}:latest
+
+      - name: Trigger deploy (Coolify)
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_DEPLOY_URL: ${{ vars.COOLIFY_CHATBOT_DEPLOY_URL }}
+        run: |
+          curl -fsS -H "Authorization: Bearer ${COOLIFY_TOKEN}" "${COOLIFY_DEPLOY_URL}" > /dev/null

@@ -94,6 +94,13 @@ jobs:
             ${{ vars.REGISTRY_HOST }}/${{ vars.BACKEND_IMAGE }}:sha-${{ github.sha }}
             ${{ vars.REGISTRY_HOST }}/${{ vars.BACKEND_IMAGE }}:latest
 
+      - name: Trigger deploy (Coolify)
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_DEPLOY_URL: ${{ vars.COOLIFY_BACKEND_DEPLOY_URL }}
+        run: |
+          curl -fsS -H "Authorization: Bearer ${COOLIFY_TOKEN}" "${COOLIFY_DEPLOY_URL}" > /dev/null
+
   smoke-docker-compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15
