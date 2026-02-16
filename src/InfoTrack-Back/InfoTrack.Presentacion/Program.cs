@@ -10,7 +10,6 @@ using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
 using InfoTrack.Services.Servicio;
 using InfoTrack.Presentacion.Seed;
 using InfoTrack.Presentacion.Services;
-using InfoTrack.Infraestructura.Persistence;
 
 //Tokens
 using Microsoft.AspNetCore.Authentication.JwtBearer;
