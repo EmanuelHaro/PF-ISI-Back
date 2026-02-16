@@ -24,31 +24,29 @@ class ChatbotUseCase:
         """
         message_lower = message.lower().strip()
         
-        # English greetings/language questions
-        english_patterns = [
-            ("hello", "Hello! I can help you in English. How can I assist you today? I'm here to answer questions about university proceedings and the InfoTrack platform. 😊"),
-            ("hi ", "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"),
-            ("hi!", "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"),
-            ("i speak english", "Great! I can communicate in English. How can I help you today? 😊"),
-            ("do you speak english", "Yes, I do! I can help you in English. What would you like to know? 😊"),
-            ("english only", "No problem! I'll respond in English. How can I assist you? 😊"),
-            ("speak only english", "No problem! I'll respond in English. How can I assist you? 😊"),
-        ]
+        # Common responses
+        hi_response = "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"
+        english_only_response = "No problem! I'll respond in English. How can I assist you? 😊"
         
-        # Spanish greetings
-        spanish_patterns = [
-            ("hola", "¡Hola! ¿En qué puedo ayudarte hoy? Estoy aquí para responder preguntas sobre trámites universitarios y la plataforma InfoTrack. 😊"),
-            ("buenos días", "¡Buenos días! ¿Cómo puedo ayudarte? 😊"),
-            ("buenas tardes", "¡Buenas tardes! ¿En qué puedo asistirte? 😊"),
-        ]
+        # English greetings/language questions - check if message starts with these or is exactly these
+        if message_lower.startswith("hello"):
+            return True, "Hello! I can help you in English. How can I assist you today? I'm here to answer questions about university proceedings and the InfoTrack platform. 😊"
+        if message_lower.startswith("hi ") or message_lower == "hi" or message_lower == "hi!":
+            return True, hi_response
+        if "i speak english" in message_lower or "i speak only english" in message_lower:
+            return True, "Great! I can communicate in English. How can I help you today? 😊"
+        if "do you speak english" in message_lower:
+            return True, "Yes, I do! I can help you in English. What would you like to know? 😊"
+        if "english only" in message_lower or "speak only english" in message_lower:
+            return True, english_only_response
         
-        for pattern, response in english_patterns:
-            if pattern in message_lower:
-                return True, response
-        
-        for pattern, response in spanish_patterns:
-            if message_lower.startswith(pattern):
-                return True, response
+        # Spanish greetings - check if message starts with these
+        if message_lower.startswith("hola"):
+            return True, "¡Hola! ¿En qué puedo ayudarte hoy? Estoy aquí para responder preguntas sobre trámites universitarios y la plataforma InfoTrack. 😊"
+        if message_lower.startswith("buenos días") or message_lower.startswith("buenos dias"):
+            return True, "¡Buenos días! ¿Cómo puedo ayudarte? 😊"
+        if message_lower.startswith("buenas tardes"):
+            return True, "¡Buenas tardes! ¿En qué puedo asistirte? 😊"
         
         return False, None
 
