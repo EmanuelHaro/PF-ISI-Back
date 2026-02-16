@@ -10,6 +10,7 @@ using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
 using InfoTrack.Services.Servicio;
 using InfoTrack.Presentacion.Seed;
 using InfoTrack.Presentacion.Services;
+using InfoTrack.Infraestructura.Persistence;
 
 //Tokens
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -99,6 +100,7 @@ using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER M
 {
     var services = serviceScope.ServiceProvider;
     var context = services.GetRequiredService<DBInfotrackContext>();
+    DatabaseBootstrap.EnsureSqlServerDatabaseExists(builder.Configuration.GetConnectionString("InfoTrackConnection"));
     context.Database.Migrate();
 
     DbSeeder.SeedAdminUser(context, builder.Configuration, app.Environment);
