@@ -17,9 +17,62 @@ class ChatbotUseCase:
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
 
+    def _is_simple_greeting_or_language_question(self, message: str) -> tuple[bool, str | None]:
+        """
+        Detect simple greetings or language preference questions.
+        Returns (is_simple, suggested_response)
+        """
+        message_lower = message.lower().strip()
+        
+        # English greetings/language questions
+        english_patterns = [
+            ("hello", "Hello! I can help you in English. How can I assist you today? I'm here to answer questions about university proceedings and the InfoTrack platform. 😊"),
+            ("hi ", "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"),
+            ("hi!", "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"),
+            ("i speak english", "Great! I can communicate in English. How can I help you today? 😊"),
+            ("do you speak english", "Yes, I do! I can help you in English. What would you like to know? 😊"),
+            ("english only", "No problem! I'll respond in English. How can I assist you? 😊"),
+            ("speak only english", "No problem! I'll respond in English. How can I assist you? 😊"),
+        ]
+        
+        # Spanish greetings
+        spanish_patterns = [
+            ("hola", "¡Hola! ¿En qué puedo ayudarte hoy? Estoy aquí para responder preguntas sobre trámites universitarios y la plataforma InfoTrack. 😊"),
+            ("buenos días", "¡Buenos días! ¿Cómo puedo ayudarte? 😊"),
+            ("buenas tardes", "¡Buenas tardes! ¿En qué puedo asistirte? 😊"),
+        ]
+        
+        for pattern, response in english_patterns:
+            if pattern in message_lower:
+                return True, response
+        
+        for pattern, response in spanish_patterns:
+            if message_lower.startswith(pattern):
+                return True, response
+        
+        return False, None
+
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
         start_total = perf_counter()
         conversation_id = conversation_id or self.create_conversation()
+        
+        # Check for simple greetings/language questions
+        is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
+        if is_simple and suggested_response:
+            self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
+            self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=suggested_response)
+            
+            latency_ms = int((perf_counter() - start_total) * 1000)
+            return {
+                "conversation_id": conversation_id,
+                "answer": suggested_response,
+                "sources": [],
+                "latency_ms": latency_ms,
+                "retrieval_ms": 0,
+                "inference_ms": 0,
+            }
+        
+        # Continue with normal flow
         history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=10, offset=0)
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
