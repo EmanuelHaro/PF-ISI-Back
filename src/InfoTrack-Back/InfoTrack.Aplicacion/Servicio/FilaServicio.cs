@@ -89,6 +89,21 @@ public class FilaServicio : IFilaServicio
 
         return turno;
     }
+    // En InfoTrack.Aplicacion.Servicio/FilaServicio.cs
+
+    public async Task<Turno?> ObtenerTurnoEnVentanilla()
+    {
+        // 1. Usamos el repositorio de fila que ya sabe buscar el que está en atención
+        var filaEnAtencion = await _filaRepository.ObtenerFilaEnAtencionAsync();
+
+        if (filaEnAtencion == null)
+        {
+            return null;
+        }
+
+        // 2. Buscamos los datos completos del turno asociado a esa fila
+        return await _turnoRepository.ObtenerPorIdAsync(filaEnAtencion.IdTurno);
+    }
 
     public async Task<Turno> CancelarTurno(int idTurno)
     {

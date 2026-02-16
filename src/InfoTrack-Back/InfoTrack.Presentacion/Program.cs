@@ -6,7 +6,7 @@ using InfoTrack.Infraestructura.Persistence;
 using InfoTrack.Infraestructura.Servicio;
 using InfoTrack.Aplicacion.Servicio;
 
-using InfoTrack.Services.Contrato; //quedo nombre anterior pero anda
+using InfoTrack.Services.Contrato;
 using InfoTrack.Services.Servicio;
 using InfoTrack.Presentacion.Seed;
 using InfoTrack.Presentacion.Services;
@@ -17,14 +17,10 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 
-
-
-
 var builder = WebApplication.CreateBuilder(args);
 
 var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key") ?? "dev-super-secret-key-change-me-please-change-this-key";
 var keyBytes = Encoding.UTF8.GetBytes(secretKey);
-
 
 
 builder.Services.AddAuthentication(options =>
@@ -44,14 +40,6 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = false,
     };
 });
-
-
-//builder.Services.AddAuthorization();
-
-//builder.Services.AddMvc();
-
-
-
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -79,19 +67,23 @@ builder.Services.AddDbContext<DBInfotrackContext>(options =>
         builder.Configuration.GetConnectionString("InfoTrackConnection"),
         sql => sql.MigrationsAssembly("InfoTrack.Infraestructura")));
 
-
-
+// --- CONFIGURACIÓN DE CORS INTELIGENTE ---
 builder.Services.AddCors(opciones =>
 {
     opciones.AddPolicy("nuevaPolitica", app =>
     {
-        app.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        if (builder.Environment.IsDevelopment())
+        {
+            app.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        }
+        else
+        {
+            app.WithOrigins("http://46.225.0.252", "http://46.225.0.252:19006")
+               .AllowAnyHeader()
+               .AllowAnyMethod();
+        }
     });
 });
-
-
-
-
 
 var app = builder.Build();
 
@@ -106,13 +98,13 @@ using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER M
 }
 
 // Configure the HTTP request pipeline.
+app.UseCors("nuevaPolitica");
+
 app.UseSwagger();
 app.UseSwaggerUI();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
-app.UseCors("nuevaPolitica");
 
 app.MapGet("/", () => Results.Redirect("/swagger"));
 

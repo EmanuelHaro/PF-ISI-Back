@@ -16,6 +16,7 @@ namespace InfoTrack.Aplicacion.Contrato
         Task<bool> EliminarTurnoDeFila(int IdfilaVirtual);
 
         Task<Turno> AtenderTurno(int idTurno);
+        Task<Turno?> ObtenerTurnoEnVentanilla();
         Task<Turno> FinalizarAtencion();
         Task<Turno> CancelarTurno(int idTurno);
         Task<int> CantidadPersonasAdelanteAsync(int idTurno);

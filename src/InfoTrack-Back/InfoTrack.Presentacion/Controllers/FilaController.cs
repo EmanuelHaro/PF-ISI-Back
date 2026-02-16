@@ -119,6 +119,16 @@ namespace InfoTrack.Presentacion.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [HttpGet]
+        [Route("TurnoEnVentanilla")]
+        public async Task<IActionResult> GetTurnoEnVentanilla()
+        {
+            var resultado = await _filaServicio.ObtenerTurnoEnVentanilla();
+
+            if (resultado == null) return NoContent();
+
+            return Ok(resultado);
+        }
 
         [HttpGet("ObtenerCantidadDePersonasAdelante")]
         public async Task<IActionResult> CantidadPersonasAdelante(int idTurno)
