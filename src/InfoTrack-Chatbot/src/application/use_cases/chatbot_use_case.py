@@ -17,9 +17,60 @@ class ChatbotUseCase:
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
 
+    def _is_simple_greeting_or_language_question(self, message: str) -> tuple[bool, str | None]:
+        """
+        Detect simple greetings or language preference questions.
+        Returns (is_simple, suggested_response)
+        """
+        message_lower = message.lower().strip()
+        
+        # Common responses
+        hi_response = "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"
+        english_only_response = "No problem! I'll respond in English. How can I assist you? 😊"
+        
+        # English greetings/language questions - check if message starts with these or is exactly these
+        if message_lower.startswith("hello"):
+            return True, "Hello! I can help you in English. How can I assist you today? I'm here to answer questions about university proceedings and the InfoTrack platform. 😊"
+        if message_lower.startswith("hi ") or message_lower == "hi" or message_lower == "hi!":
+            return True, hi_response
+        if "i speak english" in message_lower or "i speak only english" in message_lower:
+            return True, "Great! I can communicate in English. How can I help you today? 😊"
+        if "do you speak english" in message_lower:
+            return True, "Yes, I do! I can help you in English. What would you like to know? 😊"
+        if "english only" in message_lower or "speak only english" in message_lower:
+            return True, english_only_response
+        
+        # Spanish greetings - check if message starts with these
+        if message_lower.startswith("hola"):
+            return True, "¡Hola! ¿En qué puedo ayudarte hoy? Estoy aquí para responder preguntas sobre trámites universitarios y la plataforma InfoTrack. 😊"
+        if message_lower.startswith("buenos días") or message_lower.startswith("buenos dias"):
+            return True, "¡Buenos días! ¿Cómo puedo ayudarte? 😊"
+        if message_lower.startswith("buenas tardes"):
+            return True, "¡Buenas tardes! ¿En qué puedo asistirte? 😊"
+        
+        return False, None
+
     def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
         start_total = perf_counter()
         conversation_id = conversation_id or self.create_conversation()
+        
+        # Check for simple greetings/language questions
+        is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
+        if is_simple and suggested_response:
+            self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
+            self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=suggested_response)
+            
+            latency_ms = int((perf_counter() - start_total) * 1000)
+            return {
+                "conversation_id": conversation_id,
+                "answer": suggested_response,
+                "sources": [],
+                "latency_ms": latency_ms,
+                "retrieval_ms": 0,
+                "inference_ms": 0,
+            }
+        
+        # Continue with normal flow
         history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=10, offset=0)
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
