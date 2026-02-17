@@ -43,7 +43,7 @@ namespace InfoTrack.Infraestructura.Servicio
                 template = new
                 {
                     name = "aviso_turno_ventanilla", // El nombre exacto que le pusiste en Meta
-                    language = new { code = "es" },
+                    language = new { code = "es_AR" },
                     components = new[]
                     {
                         new
