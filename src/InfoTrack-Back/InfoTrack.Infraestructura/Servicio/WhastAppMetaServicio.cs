@@ -22,6 +22,8 @@ namespace InfoTrack.Infraestructura.Servicio
         {
             var numeroFinal = ObtenerNumeroNormalizado(telefono);
             if (numeroFinal == null) return false;
+            var templateName = _configuration["WhatsAppMeta:TemplateName"] ?? "aviso_turno_ventanilla";
+            var languageCode = _configuration["WhatsAppMeta:LanguageCode"] ?? "es_AR";
 
             var payload = new
             {
@@ -30,8 +32,8 @@ namespace InfoTrack.Infraestructura.Servicio
                 type = "template",
                 template = new
                 {
-                    name = "aviso_turno_ventanilla", // El nombre exacto que le pusiste en Meta
-                    language = new { code = "es_AR" },
+                    name = templateName,
+                    language = new { code = languageCode },
                     components = new[]
                     {
                         new
