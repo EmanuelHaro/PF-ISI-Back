@@ -75,6 +75,8 @@ jobs:
           file: src/InfoTrack-Chatbot/Dockerfile
           platforms: linux/amd64
           push: true
+          cache-from: type=gha,scope=chatbot
+          cache-to: type=gha,mode=max,scope=chatbot
           tags: |
             ${{ vars.REGISTRY_HOST }}/${{ vars.CHATBOT_IMAGE }}:sha-${{ github.sha }}
             ${{ vars.REGISTRY_HOST }}/${{ vars.CHATBOT_IMAGE }}:latest
