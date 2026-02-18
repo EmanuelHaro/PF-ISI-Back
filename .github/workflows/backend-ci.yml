@@ -117,6 +117,7 @@ jobs:
           BACKEND_DB_NAME: ${{ vars.CI_BACKEND_DB_NAME }}
           CHATBOT_DB_NAME: ${{ vars.CI_CHATBOT_DB_NAME }}
           JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+          SEED_ADMIN_ENABLED: "true"
           SEED_ADMIN_USERNAME: ${{ vars.CI_SEED_ADMIN_USERNAME }}
           SEED_ADMIN_PASSWORD: ${{ secrets.CI_SEED_ADMIN_PASSWORD }}
         run: |
@@ -166,5 +167,13 @@ jobs:
 
       - name: Tear down
         if: always()
+        env:
+          SA_PASSWORD: ${{ secrets.CI_SA_PASSWORD }}
+          BACKEND_DB_NAME: ${{ vars.CI_BACKEND_DB_NAME }}
+          CHATBOT_DB_NAME: ${{ vars.CI_CHATBOT_DB_NAME }}
+          JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+          SEED_ADMIN_ENABLED: "true"
+          SEED_ADMIN_USERNAME: ${{ vars.CI_SEED_ADMIN_USERNAME }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.CI_SEED_ADMIN_PASSWORD }}
         run: |
           docker compose down -v

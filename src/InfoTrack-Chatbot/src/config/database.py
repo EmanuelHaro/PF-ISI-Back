@@ -20,6 +20,8 @@ DATABASE = os.getenv("DATABASE", "KnowledgeBaseDB")
 ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 17 for SQL Server")
 DB_ENCRYPT = os.getenv("DB_ENCRYPT", "")
 DB_TRUST_SERVER_CERT = os.getenv("DB_TRUST_SERVER_CERT", "")
+DB_AUTO_CREATE_DATABASE = os.getenv("DB_AUTO_CREATE_DATABASE", "false").strip().lower() in {"1", "true", "yes", "on"}
+DB_AUTO_CREATE_TABLES = os.getenv("DB_AUTO_CREATE_TABLES", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 _ENGINE = None
 
@@ -117,7 +119,8 @@ def get_connection_url() -> URL:
 def get_engine():
     global _ENGINE
     if _ENGINE is None:
-        ensure_database_exists()
+        if DB_AUTO_CREATE_DATABASE:
+            ensure_database_exists()
         _ENGINE = create_engine(get_connection_url(), pool_pre_ping=True)
     return _ENGINE
 
@@ -131,6 +134,8 @@ __all__ = ["SessionLocal", "Session", "get_engine"]
 
 # Crear la base de datos y las tablas
 def create_db_and_tables():
+    if not DB_AUTO_CREATE_TABLES:
+        return
     Base.metadata.create_all(bind=get_engine())
 
 def get_db():

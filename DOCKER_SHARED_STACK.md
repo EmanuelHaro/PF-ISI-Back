@@ -5,12 +5,11 @@ Objetivo: levantar en una sola máquina los servicios principales con un SQL Ser
 ## Servicios
 
 - `sqlserver`: motor SQL Server único.
-- `sql-init`: crea las bases si no existen:
-  - Nota: el usuario inicial se crea desde el backend (.NET) al arrancar, no desde `sql-init`.
-  - `${BACKEND_DB_NAME}` para `.NET`
-  - `${CHATBOT_DB_NAME}` para chatbot
-- `backend-net`: API ASP.NET (`InfoTrack-Back`).
-- `chatbot-api`: API FastAPI (`InfoTrack-Chatbot`).
+- `sql-init`: crea las bases `${BACKEND_DB_NAME}` y `${CHATBOT_DB_NAME}` si no existen.
+- `backend-migrate`: ejecuta migraciones EF Core (y seed opcional de admin) de forma one-shot.
+- `backend-net`: API ASP.NET (`InfoTrack-Back`) en runtime, sin crear/migrar DB al arrancar.
+- `chatbot-init`: crea tablas SQLModel del chatbot de forma one-shot.
+- `chatbot-api`: API FastAPI (`InfoTrack-Chatbot`) en runtime, sin crear DB/tablas al arrancar.
 
 ## Variables
 
@@ -19,8 +18,11 @@ Copiar `.env.example` a `.env` y ajustar:
 - `SA_PASSWORD`
 - `BACKEND_DB_NAME`
 - `CHATBOT_DB_NAME`
+- `JWT_SECRET_KEY`
+- `SEED_ADMIN_ENABLED` (`false` en producción)
+- `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (solo si activas seed)
+- `CORS_ALLOWED_ORIGIN_0` / `CORS_ALLOWED_ORIGIN_1` (en producción; en Development se permite cualquier origen)
 - `OPENAI_API_KEY` (requerida si usas OpenAI)
-- `ADMIN_USERNAME` / `ADMIN_PASSWORD` (usuario inicial para login en .NET)
 
 Convencion recomendada:
 - `PF-ISI-Back/.env` (no se commitea): fuente unica en dev para:
@@ -32,6 +34,7 @@ Convencion recomendada:
 Defaults:
 - LLM y embeddings por defecto: `openai`.
 - Override a Ollama: `LLM_PROVIDER=ollama` / `EMBEDDING_PROVIDER=ollama`.
+- Seed admin por defecto: desactivada (`SEED_ADMIN_ENABLED=false`).
 
 ## Levantar stack
 
@@ -49,12 +52,15 @@ Puertos:
 
 - Chroma se persiste en volumen Docker `chroma_data`.
 - Este compose prioriza desarrollo/local.
+- Flujo recomendado de despliegue:
+  - provisioning: `sql-init` + `backend-migrate` + `chatbot-init`
+  - runtime: `backend-net` + `chatbot-api`
 
 ## CI/CD (GitHub Actions)
 
 Workflows:
 
-- `.github/workflows/chatbot-ci.yml`: CI en PRs y push a `main` (tests + docker build), y CD en `main` (build/push de imagen + webhook deploy en Coolify).
+- `.github/workflows/chatbot-ci.yml`: CI en PRs y push a `main` (tests + docker build), smoke con `docker compose` en `main`, y CD en `main` (build/push de imagen + webhook deploy en Coolify).
 - `.github/workflows/backend-ci.yml`: CI en PRs y push a `main` (build .NET + tests + docker build), smoke con `docker compose` en `main`, y CD en `main` (build/push + webhook deploy).
 
 Variables/secretos usados por workflows:
@@ -62,3 +68,4 @@ Variables/secretos usados por workflows:
 - `vars.COOLIFY_BACKEND_DEPLOY_URL`, `vars.COOLIFY_CHATBOT_DEPLOY_URL`
 - `secrets.REGISTRY_USERNAME`, `secrets.REGISTRY_PASSWORD`, `secrets.COOLIFY_TOKEN`
 - smoke backend (`backend-ci.yml`): `vars.CI_BACKEND_DB_NAME`, `vars.CI_CHATBOT_DB_NAME`, `vars.CI_SEED_ADMIN_USERNAME`, `secrets.CI_SA_PASSWORD`, `secrets.CI_JWT_SECRET_KEY`, `secrets.CI_SEED_ADMIN_PASSWORD`
+- smoke chatbot (`chatbot-ci.yml`): `vars.CI_BACKEND_DB_NAME`, `vars.CI_CHATBOT_DB_NAME`, `secrets.CI_SA_PASSWORD`, `secrets.CI_JWT_SECRET_KEY`

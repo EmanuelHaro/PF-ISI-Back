@@ -1,21 +1,15 @@
 using Microsoft.EntityFrameworkCore;
-using InfoTrack.Utilities;
-
 using InfoTrack.Aplicacion.Contrato;
 using InfoTrack.Infraestructura.Persistence;
 using InfoTrack.Infraestructura.Servicio;
 using InfoTrack.Aplicacion.Servicio;
-
 using InfoTrack.Services.Contrato;
 using InfoTrack.Services.Servicio;
 using InfoTrack.Presentacion.Seed;
 using InfoTrack.Presentacion.Services;
-
-//Tokens
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +19,6 @@ if (string.IsNullOrWhiteSpace(secretKey))
     throw new InvalidOperationException("Missing required configuration: JwtConfig:key");
 }
 var keyBytes = Encoding.UTF8.GetBytes(secretKey);
-
 
 builder.Services.AddAuthentication(options =>
 {
@@ -45,19 +38,16 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Add services to the container.
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
 
 builder.Services.AddScoped<ITramiteServicio, TramiteServicio>();
 builder.Services.AddScoped<IEstadoTurnoServicio, EstadoTurnoServicio>();
 builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
 builder.Services.AddScoped<ITurnoServicio, TurnoServicio>();
 builder.Services.AddScoped<IFilaServicio, FilaServicio>();
-builder.Services.AddScoped<IJwtService,JwtService>();
+builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddHttpClient<IWhatsAppServicio, WhatsAppMetaServicio>();
 
 builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
@@ -71,7 +61,12 @@ builder.Services.AddDbContext<DBInfotrackContext>(options =>
         builder.Configuration.GetConnectionString("InfoTrackConnection"),
         sql => sql.MigrationsAssembly("InfoTrack.Infraestructura")));
 
-// --- CONFIGURACIÓN DE CORS INTELIGENTE ---
+var corsAllowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()?
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray() ?? Array.Empty<string>();
+
 builder.Services.AddCors(opciones =>
 {
     opciones.AddPolicy("nuevaPolitica", app =>
@@ -82,40 +77,51 @@ builder.Services.AddCors(opciones =>
         }
         else
         {
-            app.WithOrigins("http://46.225.0.252", "http://46.225.0.252:19006")
-               .AllowAnyHeader()
-               .AllowAnyMethod();
+            if (corsAllowedOrigins.Length > 0)
+            {
+                app.WithOrigins(corsAllowedOrigins)
+                   .AllowAnyHeader()
+                   .AllowAnyMethod();
+            }
+            else
+            {
+                // Keep production strict by default when origins are not configured.
+                app.SetIsOriginAllowed(_ => false)
+                   .AllowAnyHeader()
+                   .AllowAnyMethod();
+            }
         }
     });
 });
 
 var app = builder.Build();
 
-using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER MIGRACIONES
-{
-    var services = serviceScope.ServiceProvider;
-    var context = services.GetRequiredService<DBInfotrackContext>();
-    DatabaseBootstrap.EnsureSqlServerDatabaseExists(builder.Configuration.GetConnectionString("InfoTrackConnection"));
-    context.Database.Migrate();
+var migrateOnly = args.Any(a => string.Equals(a, "--migrate-only", StringComparison.OrdinalIgnoreCase));
+var migrateOnStartup = builder.Configuration.GetValue<bool?>("Database:RunMigrationsOnStartup") ?? false;
 
+if (migrateOnly || migrateOnStartup)
+{
+    using var serviceScope = app.Services.CreateScope();
+    var context = serviceScope.ServiceProvider.GetRequiredService<DBInfotrackContext>();
+    context.Database.Migrate();
     DbSeeder.SeedAdminUser(context, builder.Configuration);
 }
 
-// Configure the HTTP request pipeline.
-app.UseCors("nuevaPolitica");
+if (migrateOnly)
+{
+    return;
+}
 
+app.UseCors("nuevaPolitica");
 app.UseSwagger();
 app.UseSwaggerUI();
-
 app.UseAuthentication();
 app.UseAuthorization();
-// Health endpoint used by CI smoke checks and platform probes.
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/", () => Results.Redirect("/swagger"));
 
 app.MapControllers();
-
 app.Run();
 
 public partial class Program { }

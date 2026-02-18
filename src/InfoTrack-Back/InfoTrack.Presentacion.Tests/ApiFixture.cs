@@ -36,6 +36,7 @@ public sealed class ApiFixture : IAsyncLifetime
                     {
                         ["ConnectionStrings:InfoTrackConnection"] = _db.GetConnectionString() + ";TrustServerCertificate=True;Encrypt=False;",
                         ["JwtConfig:key"] = TestCredentials.JwtSecretKey,
+                        ["Database:RunMigrationsOnStartup"] = "true",
                         ["SeedAdmin:Enabled"] = "true",
                         ["SeedAdmin:Username"] = TestCredentials.AdminUser,
                         ["SeedAdmin:Password"] = TestCredentials.AdminPassword,
