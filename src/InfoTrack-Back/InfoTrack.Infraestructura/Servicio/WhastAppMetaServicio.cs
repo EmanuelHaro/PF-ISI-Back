@@ -1,5 +1,4 @@
-﻿using Azure.Core;
-using InfoTrack.Aplicacion.Contrato;
+﻿using InfoTrack.Aplicacion.Contrato;
 using Microsoft.Extensions.Configuration;
 using System.Net.Http.Headers;
 using System.Text;
@@ -19,21 +18,12 @@ namespace InfoTrack.Infraestructura.Servicio
             _configuration = configuration;
         }
 
-        public async Task<bool> EnviarNotificacionAsync(string telefono, string mensaje)
+        public async Task<bool> EnviarAvisoTurnoEnVentanillaAsync(string telefono, string codigoTurno)
         {
-            var phoneId = _configuration["WhatsAppMeta:PhoneId"];
-            var token = _configuration["WhatsAppMeta:AccessToken"];
-            var url = $"{_configuration["WhatsAppMeta:ApiUrl"]}{phoneId}/messages";
-
-            // Standardize to digits-only (no '+') so it matches how recipients are registered in Meta.
-            var numeroFinal = PhoneNormalizer.NormalizeForWhatsapp(telefono);
-            if (string.IsNullOrWhiteSpace(numeroFinal))
-            {
-                return false;
-            }
-            Console.ForegroundColor = ConsoleColor.Blue;
-            Console.WriteLine($"[DEBUG] Enviando mensaje a: {numeroFinal}");
-            Console.ResetColor();
+            var numeroFinal = ObtenerNumeroNormalizado(telefono);
+            if (numeroFinal == null) return false;
+            var templateName = _configuration["WhatsAppMeta:TemplateName"] ?? "aviso_turno_ventanilla";
+            var languageCode = _configuration["WhatsAppMeta:LanguageCode"] ?? "es_AR";
 
             var payload = new
             {
@@ -42,8 +32,8 @@ namespace InfoTrack.Infraestructura.Servicio
                 type = "template",
                 template = new
                 {
-                    name = "aviso_turno_ventanilla", // El nombre exacto que le pusiste en Meta
-                    language = new { code = "es_AR" },
+                    name = templateName,
+                    language = new { code = languageCode },
                     components = new[]
                     {
                         new
@@ -51,39 +41,76 @@ namespace InfoTrack.Infraestructura.Servicio
                             type = "body",
                             parameters = new[]
                             {
-                                new { type = "text", text = mensaje } // Aquí inyectás el {{1}}
+                                new { type = "text", text = codigoTurno }
                             }
                         }
                     }
                 }
             };
 
-            // ... código de envío ...
+            return await EnviarPayloadAsync(payload, numeroFinal);
+        }
+
+        public async Task<bool> EnviarMensajeLibreAsync(string telefono, string mensaje)
+        {
+            var numeroFinal = ObtenerNumeroNormalizado(telefono);
+            if (numeroFinal == null) return false;
+
+            var payload = new
+            {
+                messaging_product = "whatsapp",
+                to = numeroFinal,
+                type = "text",
+                text = new
+                {
+                    body = mensaje
+                }
+            };
+
+            return await EnviarPayloadAsync(payload, numeroFinal);
+        }
+
+        private string? ObtenerNumeroNormalizado(string telefono)
+        {
+            var numeroFinal = PhoneNormalizer.NormalizeForWhatsapp(telefono);
+            if (string.IsNullOrWhiteSpace(numeroFinal))
+            {
+                return null;
+            }
+
+            Console.ForegroundColor = ConsoleColor.Blue;
+            Console.WriteLine($"[DEBUG] Enviando mensaje a: {numeroFinal}");
+            Console.ResetColor();
+            return numeroFinal;
+        }
+
+        private async Task<bool> EnviarPayloadAsync(object payload, string numeroFinal)
+        {
+            var phoneId = _configuration["WhatsAppMeta:PhoneId"];
+            var token = _configuration["WhatsAppMeta:AccessToken"];
+            var url = $"{_configuration["WhatsAppMeta:ApiUrl"]}{phoneId}/messages";
 
             var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
             var response = await _httpClient.SendAsync(request);
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"Mensaje enviado a: {numeroFinal} con exito!!");
-            Console.ResetColor();
-
-            if (!response.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode)
             {
-                // Leemos el error que devuelve Meta (viene en JSON)
-                var errorBody = await response.Content.ReadAsStringAsync();
-
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine("\n---------- [META API ERROR] ----------");
-                Console.WriteLine($"Status: {response.StatusCode}");
-                Console.WriteLine($"Detalle: {errorBody}");
-                Console.WriteLine("--------------------------------------\n");
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine($"Mensaje enviado a: {numeroFinal} con exito!!");
                 Console.ResetColor();
+                return true;
             }
 
-            return response.IsSuccessStatusCode;
+            var errorBody = await response.Content.ReadAsStringAsync();
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine("\n---------- [META API ERROR] ----------");
+            Console.WriteLine($"Status: {response.StatusCode}");
+            Console.WriteLine($"Detalle: {errorBody}");
+            Console.WriteLine("--------------------------------------\n");
+            Console.ResetColor();
+            return false;
         }
-
     }
 }

@@ -84,7 +84,7 @@ public class FilaServicio : IFilaServicio
         if (!string.IsNullOrWhiteSpace(turno.Telefono))
         {
             var codigoTurno = turno.NombreTurno;
-            _ = _whatsAppServicio.EnviarNotificacionAsync(turno.Telefono, codigoTurno);
+            _ = _whatsAppServicio.EnviarAvisoTurnoEnVentanillaAsync(turno.Telefono, codigoTurno);
         }
 
         return turno;

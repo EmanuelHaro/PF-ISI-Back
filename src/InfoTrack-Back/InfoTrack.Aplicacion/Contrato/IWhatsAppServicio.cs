@@ -8,6 +8,7 @@ namespace InfoTrack.Aplicacion.Contrato
 {
     public interface IWhatsAppServicio
     {
-        Task<bool> EnviarNotificacionAsync(string telefono, string mensaje);
+        Task<bool> EnviarAvisoTurnoEnVentanillaAsync(string telefono, string codigoTurno);
+        Task<bool> EnviarMensajeLibreAsync(string telefono, string mensaje);
     }
 }
