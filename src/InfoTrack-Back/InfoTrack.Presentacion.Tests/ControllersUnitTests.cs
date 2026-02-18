@@ -90,7 +90,7 @@ public class ControllersUnitTests
         var controller = new AutenticacionController(new FakeJwtOk(), new FakeEnv(isDev: true));
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
-        var res = await controller.LogIn(new Usuario { User = "admin", Password = "admin123" });
+        var res = await controller.LogIn(new Usuario { User = TestCredentials.AdminUser, Password = TestCredentials.AdminPassword });
         var obj = Assert.IsType<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status200OK, obj.StatusCode);
     }
@@ -101,7 +101,7 @@ public class ControllersUnitTests
         var controller = new AutenticacionController(new FakeJwtFail(), new FakeEnv(isDev: false));
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
-        var res = await controller.LogIn(new Usuario { User = "admin", Password = "bad" });
+        var res = await controller.LogIn(new Usuario { User = TestCredentials.AdminUser, Password = "bad" });
         var obj = Assert.IsType<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status401Unauthorized, obj.StatusCode);
     }

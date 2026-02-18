@@ -19,7 +19,11 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key") ?? "dev-super-secret-key-change-me-please-change-this-key";
+var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key");
+if (string.IsNullOrWhiteSpace(secretKey))
+{
+    throw new InvalidOperationException("Missing required configuration: JwtConfig:key");
+}
 var keyBytes = Encoding.UTF8.GetBytes(secretKey);
 
 
@@ -94,7 +98,7 @@ using (var serviceScope = app.Services.CreateScope()) //DESCOMENTAR PARA HACER M
     DatabaseBootstrap.EnsureSqlServerDatabaseExists(builder.Configuration.GetConnectionString("InfoTrackConnection"));
     context.Database.Migrate();
 
-    DbSeeder.SeedAdminUser(context, builder.Configuration, app.Environment);
+    DbSeeder.SeedAdminUser(context, builder.Configuration);
 }
 
 // Configure the HTTP request pipeline.

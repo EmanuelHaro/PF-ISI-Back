@@ -16,7 +16,7 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     private readonly MsSqlContainer _db = new MsSqlBuilder()
         .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
-        .WithPassword("ChangeThis_123!")
+        .WithPassword(TestCredentials.SqlSaPassword)
         .Build();
 
     public WebApplicationFactory<Program> Factory { get; private set; } = default!;
@@ -35,9 +35,10 @@ public sealed class ApiFixture : IAsyncLifetime
                     cfg.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["ConnectionStrings:InfoTrackConnection"] = _db.GetConnectionString() + ";TrustServerCertificate=True;Encrypt=False;",
-                        ["JwtConfig:key"] = "dev-super-secret-key-change-me-please-change-this-key",
-                        ["SeedAdmin:Username"] = "admin",
-                        ["SeedAdmin:Password"] = "admin123",
+                        ["JwtConfig:key"] = TestCredentials.JwtSecretKey,
+                        ["SeedAdmin:Enabled"] = "true",
+                        ["SeedAdmin:Username"] = TestCredentials.AdminUser,
+                        ["SeedAdmin:Password"] = TestCredentials.AdminPassword,
                         ["ASPNETCORE_ENVIRONMENT"] = "Development",
                     });
                 });

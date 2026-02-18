@@ -16,7 +16,13 @@ public class JwtService : IJwtService
 
     public JwtService(IUsuarioServicio usuarioServicio, IConfiguration config)
     {
-        secretKey = config["JwtConfig:key"] ?? "dev-super-secret-key-change-me-please-change-this-key";
+        var configuredKey = config["JwtConfig:key"];
+        if (string.IsNullOrWhiteSpace(configuredKey))
+        {
+            throw new InvalidOperationException("Missing required configuration: JwtConfig:key");
+        }
+
+        secretKey = configuredKey;
         _usuarioServicio = usuarioServicio;
     }
 

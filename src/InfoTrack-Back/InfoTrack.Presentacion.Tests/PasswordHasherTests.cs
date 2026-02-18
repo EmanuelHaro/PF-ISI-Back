@@ -8,7 +8,7 @@ public class PasswordHasherTests
     [Fact]
     public void HashForStorage_PrefixesWithBcrypt()
     {
-        var hash = PasswordHasher.HashForStorage("admin123");
+        var hash = PasswordHasher.HashForStorage("example-password");
         Assert.StartsWith("bcrypt$", hash);
     }
 

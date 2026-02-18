@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using InfoTrack.Utilities;
 using InfoTrack.Infraestructura.Persistence;
 using InfoTrack.Infraestructura.Persistence.Entities;
@@ -9,20 +8,22 @@ namespace InfoTrack.Presentacion.Seed
 {
     public static class DbSeeder
     {
-        public static void SeedAdminUser(DBInfotrackContext context, IConfiguration config, IHostEnvironment env)
+        public static void SeedAdminUser(DBInfotrackContext context, IConfiguration config)
         {
+            var seedEnabled = config.GetValue<bool?>("SeedAdmin:Enabled") ?? false;
+            if (!seedEnabled)
+            {
+                return;
+            }
+
             // Keep it simple: ensure an initial admin user exists for fresh databases.
-            var username = config.GetValue<string>("SeedAdmin:Username") ?? "admin";
+            var username = config.GetValue<string>("SeedAdmin:Username");
             var password = config.GetValue<string>("SeedAdmin:Password");
 
-            if (string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
-                // Avoid silently creating unknown credentials in non-dev environments.
-                if (!env.IsDevelopment())
-                {
-                    return;
-                }
-                password = "admin";
+                throw new InvalidOperationException(
+                    "SeedAdmin is enabled but SeedAdmin:Username/SeedAdmin:Password are missing.");
             }
 
             var exists = context.Usuarios.AsNoTracking().Any(u => u.Username == username);

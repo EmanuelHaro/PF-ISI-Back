@@ -54,7 +54,11 @@ Puertos:
 
 Workflows:
 
-- `.github/workflows/chatbot-ci.yml`: corre tests del chatbot (offline, `EMBEDDING_PROVIDER=dummy`) en PRs y pushes a `main`.
-- `.github/workflows/backend-ci.yml`: build de la solucion .NET y smoke test via `docker compose` (login + validacion JWT).
+- `.github/workflows/chatbot-ci.yml`: CI en PRs y push a `main` (tests + docker build), y CD en `main` (build/push de imagen + webhook deploy en Coolify).
+- `.github/workflows/backend-ci.yml`: CI en PRs y push a `main` (build .NET + tests + docker build), smoke con `docker compose` en `main`, y CD en `main` (build/push + webhook deploy).
 
-Nota: no hay workflow de deploy por ahora. CI solo valida tests/build y que los Dockerfiles build-een.
+Variables/secretos usados por workflows:
+- `vars.REGISTRY_HOST`, `vars.BACKEND_IMAGE`, `vars.CHATBOT_IMAGE`
+- `vars.COOLIFY_BACKEND_DEPLOY_URL`, `vars.COOLIFY_CHATBOT_DEPLOY_URL`
+- `secrets.REGISTRY_USERNAME`, `secrets.REGISTRY_PASSWORD`, `secrets.COOLIFY_TOKEN`
+- smoke backend (`backend-ci.yml`): `vars.CI_BACKEND_DB_NAME`, `vars.CI_CHATBOT_DB_NAME`, `vars.CI_SEED_ADMIN_USERNAME`, `secrets.CI_SA_PASSWORD`, `secrets.CI_JWT_SECRET_KEY`, `secrets.CI_SEED_ADMIN_PASSWORD`

@@ -113,12 +113,12 @@ jobs:
 
       - name: Start backend stack (SQL Server + backend-net)
         env:
-          SA_PASSWORD: ChangeThis_123!
-          BACKEND_DB_NAME: InfoTrackDB
-          CHATBOT_DB_NAME: KnowledgeBaseDB
-          JWT_SECRET_KEY: dev-super-secret-key-change-me-please-change-this-key
-          SEED_ADMIN_USERNAME: admin
-          SEED_ADMIN_PASSWORD: admin123
+          SA_PASSWORD: ${{ secrets.CI_SA_PASSWORD }}
+          BACKEND_DB_NAME: ${{ vars.CI_BACKEND_DB_NAME }}
+          CHATBOT_DB_NAME: ${{ vars.CI_CHATBOT_DB_NAME }}
+          JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+          SEED_ADMIN_USERNAME: ${{ vars.CI_SEED_ADMIN_USERNAME }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.CI_SEED_ADMIN_PASSWORD }}
         run: |
           docker compose up -d --build backend-net
 
@@ -136,11 +136,22 @@ jobs:
           exit 1
 
       - name: Smoke test auth endpoints
+        env:
+          CI_SEED_ADMIN_USERNAME: ${{ vars.CI_SEED_ADMIN_USERNAME }}
+          CI_SEED_ADMIN_PASSWORD: ${{ secrets.CI_SEED_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
+          LOGIN_PAYLOAD=$(python3 - <<'PY'
+          import json, os
+          print(json.dumps({
+              "User": os.environ["CI_SEED_ADMIN_USERNAME"],
+              "Password": os.environ["CI_SEED_ADMIN_PASSWORD"],
+          }))
+          PY
+          )
           TOKEN=$(curl -fsS -X POST http://localhost:5132/api/Autenticacion/LogIn \
             -H 'Content-Type: application/json' \
-            -d '{"User":"admin","Password":"admin123"}' \
+            -d "${LOGIN_PAYLOAD}" \
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
           test -n "$TOKEN"
 
