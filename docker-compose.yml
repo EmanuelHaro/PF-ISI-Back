@@ -5,7 +5,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Developer"
-      SA_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
+      SA_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD is required}
     ports:
       - "1433:1433"
     volumes:
@@ -24,7 +24,7 @@ services:
       sqlserver:
         condition: service_healthy
     environment:
-      SA_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
+      SA_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD is required}
       BACKEND_DB_NAME: ${BACKEND_DB_NAME:-InfoTrackDB}
       CHATBOT_DB_NAME: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
     entrypoint: ["/bin/sh", "-c"]
@@ -42,11 +42,11 @@ services:
     container_name: infotrack-backend-net
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:-ChangeThis_123!};TrustServerCertificate=True;Encrypt=False;
-      JwtConfig__key: ${JWT_SECRET_KEY:-dev-super-secret-key-change-me-please-change-this-key}
-      SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-admin}
-      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-admin123}
-      SeedAdmin__Enabled: ${SEED_ADMIN_ENABLED:-true}
+      ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:?SA_PASSWORD is required};TrustServerCertificate=True;Encrypt=False;
+      JwtConfig__key: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
+      SeedAdmin__Enabled: ${SEED_ADMIN_ENABLED:-false}
       WhatsAppMeta__ApiUrl: ${WHATSAPP_META_API_URL:-https://graph.facebook.com/v22.0/}
       WhatsAppMeta__PhoneId: ${WHATSAPP_META_PHONE_ID:-}
       WhatsAppMeta__AccessToken: ${WHATSAPP_META_ACCESS_TOKEN:-}
@@ -70,7 +70,7 @@ services:
       DB_SERVER: sqlserver
       DB_PORT: 1433
       DB_USERNAME: sa
-      DB_PASSWORD: ${SA_PASSWORD:-ChangeThis_123!}
+      DB_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD is required}
       DATABASE: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
       ODBC_DRIVER: ODBC Driver 18 for SQL Server
       DB_ENCRYPT: "yes"

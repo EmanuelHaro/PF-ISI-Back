@@ -19,7 +19,7 @@ public class AuthIntegrationTests : IClassFixture<ApiFixture>
     public async Task Login_ReturnsJwtToken()
     {
         using var client = _fx.CreateClient();
-        var token = await ApiFixture.LoginAndGetTokenAsync(client, "admin", "admin123");
+        var token = await ApiFixture.LoginAndGetTokenAsync(client, TestCredentials.AdminUser, TestCredentials.AdminPassword);
         Assert.False(string.IsNullOrWhiteSpace(token));
     }
 
@@ -27,7 +27,7 @@ public class AuthIntegrationTests : IClassFixture<ApiFixture>
     public async Task ValidateToken_ReturnsValidTrue()
     {
         using var client = _fx.CreateClient();
-        var token = await ApiFixture.LoginAndGetTokenAsync(client, "admin", "admin123");
+        var token = await ApiFixture.LoginAndGetTokenAsync(client, TestCredentials.AdminUser, TestCredentials.AdminPassword);
 
         using var resp = await client.PostAsync(
             "/api/Autenticacion/ValidarToken",
@@ -51,7 +51,7 @@ public class AuthIntegrationTests : IClassFixture<ApiFixture>
     public async Task ProtectedEndpoint_AllowsBearerToken()
     {
         using var client = _fx.CreateClient();
-        var token = await ApiFixture.LoginAndGetTokenAsync(client, "admin", "admin123");
+        var token = await ApiFixture.LoginAndGetTokenAsync(client, TestCredentials.AdminUser, TestCredentials.AdminPassword);
         ApiFixture.SetBearer(client, token);
 
         var resp = await client.GetAsync("/api/Fila/ObtenerFila");

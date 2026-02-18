@@ -34,7 +34,7 @@ public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
         var idTurno = await CreateTurnoAsync(client, legajo: 123, idTramite: _fx.TramiteId);
         Assert.True(idTurno > 0);
 
-        var token = await ApiFixture.LoginAndGetTokenAsync(client, "admin", "admin123");
+        var token = await ApiFixture.LoginAndGetTokenAsync(client, TestCredentials.AdminUser, TestCredentials.AdminPassword);
         ApiFixture.SetBearer(client, token);
 
         // Fila requires auth.
@@ -63,7 +63,7 @@ public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
 
         var idTurno = await CreateTurnoAsync(client, legajo: 456, idTramite: _fx.TramiteId);
 
-        var token = await ApiFixture.LoginAndGetTokenAsync(client, "admin", "admin123");
+        var token = await ApiFixture.LoginAndGetTokenAsync(client, TestCredentials.AdminUser, TestCredentials.AdminPassword);
         ApiFixture.SetBearer(client, token);
 
         using (var atender = await client.PutAsync($"/api/Fila/{idTurno}/atender", content: null))
@@ -119,7 +119,7 @@ public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
             Assert.Equal(4, value);
         }
 
-        var token = await ApiFixture.LoginAndGetTokenAsync(client, "admin", "admin123");
+        var token = await ApiFixture.LoginAndGetTokenAsync(client, TestCredentials.AdminUser, TestCredentials.AdminPassword);
         ApiFixture.SetBearer(client, token);
         using (var filaResp = await client.GetAsync("/api/Fila/ObtenerFila"))
         {
