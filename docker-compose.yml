@@ -84,8 +84,6 @@ services:
       dockerfile: Dockerfile
     container_name: infotrack-chatbot-init
     restart: "no"
-    env_file:
-      - ./.env
     command: ["uv", "run", "python", "-c", "from config.database import create_db_and_tables; create_db_and_tables()"]
     environment:
       DB_DRIVER: mssql+pyodbc
@@ -108,10 +106,6 @@ services:
       context: ./src/InfoTrack-Chatbot
       dockerfile: Dockerfile
     container_name: infotrack-chatbot-api
-    env_file:
-      # Single source for secrets/provider config in local dev.
-      # Note: compose also reads ./.env for ${VAR} interpolation.
-      - ./.env
     environment:
       DB_DRIVER: mssql+pyodbc
       DB_SERVER: sqlserver
