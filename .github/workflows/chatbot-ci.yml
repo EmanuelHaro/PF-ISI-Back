@@ -5,10 +5,12 @@ on:
     branches: ["main"]
     paths:
       - "src/InfoTrack-Chatbot/**"
+      - "docker-compose.yml"
       - ".github/workflows/chatbot-ci.yml"
   pull_request:
     paths:
       - "src/InfoTrack-Chatbot/**"
+      - "docker-compose.yml"
       - ".github/workflows/chatbot-ci.yml"
   workflow_dispatch:
     inputs:
@@ -87,3 +89,47 @@ jobs:
           COOLIFY_DEPLOY_URL: ${{ vars.COOLIFY_CHATBOT_DEPLOY_URL }}
         run: |
           curl -fsS -H "Authorization: Bearer ${COOLIFY_TOKEN}" "${COOLIFY_DEPLOY_URL}" > /dev/null
+
+  smoke-docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ci]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start chatbot stack (SQL Server + chatbot-api)
+        env:
+          SA_PASSWORD: ${{ secrets.CI_SA_PASSWORD }}
+          BACKEND_DB_NAME: ${{ vars.CI_BACKEND_DB_NAME }}
+          CHATBOT_DB_NAME: ${{ vars.CI_CHATBOT_DB_NAME }}
+          JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+        run: |
+          docker compose up -d --build chatbot-api
+
+      - name: Wait for chatbot to be ready
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://localhost:8080/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Chatbot did not become ready in time"
+          docker compose ps
+          docker compose logs chatbot-api --no-color || true
+          exit 1
+
+      - name: Smoke test chatbot health response
+        run: |
+          curl -fsS http://localhost:8080/health | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"] == "ok"'
+
+      - name: Tear down
+        if: always()
+        env:
+          SA_PASSWORD: ${{ secrets.CI_SA_PASSWORD }}
+          BACKEND_DB_NAME: ${{ vars.CI_BACKEND_DB_NAME }}
+          CHATBOT_DB_NAME: ${{ vars.CI_CHATBOT_DB_NAME }}
+          JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+        run: |
+          docker compose down -v

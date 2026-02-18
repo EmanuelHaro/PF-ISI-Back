@@ -44,6 +44,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:?SA_PASSWORD is required};TrustServerCertificate=True;Encrypt=False;
       JwtConfig__key: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      Database__RunMigrationsOnStartup: "false"
       SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
       SeedAdmin__Enabled: ${SEED_ADMIN_ENABLED:-false}
@@ -52,6 +53,50 @@ services:
       WhatsAppMeta__AccessToken: ${WHATSAPP_META_ACCESS_TOKEN:-}
     ports:
       - "5132:8080"
+    depends_on:
+      backend-migrate:
+        condition: service_completed_successfully
+
+  backend-migrate:
+    build:
+      context: ./src/InfoTrack-Back
+      dockerfile: Dockerfile
+    container_name: infotrack-backend-migrate
+    command: ["--migrate-only"]
+    restart: "no"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__InfoTrackConnection: Server=sqlserver,1433;Database=${BACKEND_DB_NAME:-InfoTrackDB};User Id=sa;Password=${SA_PASSWORD:?SA_PASSWORD is required};TrustServerCertificate=True;Encrypt=False;
+      JwtConfig__key: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      Database__RunMigrationsOnStartup: "false"
+      SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
+      SeedAdmin__Enabled: ${SEED_ADMIN_ENABLED:-false}
+    depends_on:
+      sql-init:
+        condition: service_completed_successfully
+
+  chatbot-init:
+    build:
+      context: ./src/InfoTrack-Chatbot
+      dockerfile: Dockerfile
+    container_name: infotrack-chatbot-init
+    restart: "no"
+    env_file:
+      - ./.env
+    command: ["uv", "run", "python", "-c", "from config.database import create_db_and_tables; create_db_and_tables()"]
+    environment:
+      DB_DRIVER: mssql+pyodbc
+      DB_SERVER: sqlserver
+      DB_PORT: 1433
+      DB_USERNAME: sa
+      DB_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD is required}
+      DATABASE: ${CHATBOT_DB_NAME:-KnowledgeBaseDB}
+      ODBC_DRIVER: ODBC Driver 18 for SQL Server
+      DB_ENCRYPT: "yes"
+      DB_TRUST_SERVER_CERT: "yes"
+      DB_AUTO_CREATE_DATABASE: "false"
+      DB_AUTO_CREATE_TABLES: "true"
     depends_on:
       sql-init:
         condition: service_completed_successfully
@@ -75,6 +120,8 @@ services:
       ODBC_DRIVER: ODBC Driver 18 for SQL Server
       DB_ENCRYPT: "yes"
       DB_TRUST_SERVER_CERT: "yes"
+      DB_AUTO_CREATE_DATABASE: "false"
+      DB_AUTO_CREATE_TABLES: "false"
       CHROMA_PATH: /app/src/chroma
       CHATBOT_HOST: 0.0.0.0
       CHATBOT_PORT: 8080
@@ -83,7 +130,7 @@ services:
     volumes:
       - chroma_data:/app/src/chroma
     depends_on:
-      sql-init:
+      chatbot-init:
         condition: service_completed_successfully
 
 volumes:
