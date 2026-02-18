@@ -105,6 +105,7 @@ app.UseSwaggerUI();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapGet("/", () => Results.Redirect("/swagger"));
 

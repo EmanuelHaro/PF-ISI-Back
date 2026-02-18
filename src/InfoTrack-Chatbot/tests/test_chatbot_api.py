@@ -100,11 +100,10 @@ def create_test_client_retrieval_unavailable() -> TestClient:
     return TestClient(app)
 
 
-def test_chatbot_ping():
+def test_chatbot_ping_endpoint_removed():
     client = create_test_client()
     response = client.get("/chatbot/ping")
-    assert response.status_code == 200
-    assert response.json() == {"ping": "pong"}
+    assert response.status_code == 404
 
 
 def test_chatbot_message():

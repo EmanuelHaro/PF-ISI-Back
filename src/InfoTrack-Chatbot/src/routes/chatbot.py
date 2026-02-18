@@ -226,13 +226,6 @@ async def get_conversation_messages(
         logger.error(f"Error while fetching conversation history: {e}")
         raise HTTPException(status_code=500, detail="Error while fetching conversation history.") from e
 
-@chatbot_router.get("/ping", tags=["Chatbot"], name="Verificar que el chatbot está en línea", description="Verifica que el chatbot está en línea.")
-async def ping_chatbot():
-    """
-    Verifica que el chatbot está en línea.
-    """
-    return {"ping": "pong"}
-
 @chatbot_router.get("/llm/check", tags=["Chatbot"], name="Verificar LLM provider", description="Verifica que el proveedor de LLM configurado está disponible.")
 async def llm_check(use_case: ChatbotUseCase = Depends(get_chatbot_use_case)):
     """

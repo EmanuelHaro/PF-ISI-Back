@@ -64,10 +64,9 @@ async def log_requests(request: Request, call_next):
     logger.info(f"Response status: {response.status_code} for {request.url.path}")
     return response
 
-# Obtener ping
-@app.get("/ping/", description="Verificar que la API está en línea")
-def ping():
-    return {"ping": "pong"}
+@app.get("/health", description="Verificar que la API está saludable")
+def health():
+    return {"status": "ok"}
 
 
 @app.get("/", include_in_schema=False)
