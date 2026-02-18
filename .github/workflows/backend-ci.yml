@@ -90,6 +90,8 @@ jobs:
           file: src/InfoTrack-Back/Dockerfile
           platforms: linux/amd64
           push: true
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
           tags: |
             ${{ vars.REGISTRY_HOST }}/${{ vars.BACKEND_IMAGE }}:sha-${{ github.sha }}
             ${{ vars.REGISTRY_HOST }}/${{ vars.BACKEND_IMAGE }}:latest
