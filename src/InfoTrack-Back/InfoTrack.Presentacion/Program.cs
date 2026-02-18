@@ -105,6 +105,7 @@ app.UseSwaggerUI();
 
 app.UseAuthentication();
 app.UseAuthorization();
+// Health endpoint used by CI smoke checks and platform probes.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapGet("/", () => Results.Redirect("/swagger"));

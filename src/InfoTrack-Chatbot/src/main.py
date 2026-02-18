@@ -64,6 +64,7 @@ async def log_requests(request: Request, call_next):
     logger.info(f"Response status: {response.status_code} for {request.url.path}")
     return response
 
+# Health endpoint used by CI/CD checks and runtime probes.
 @app.get("/health", description="Verificar que la API está saludable")
 def health():
     return {"status": "ok"}
