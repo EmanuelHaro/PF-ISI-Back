@@ -11,6 +11,12 @@ namespace InfoTrack.Presentacion.Seed
     {
         public static void SeedAdminUser(DBInfotrackContext context, IConfiguration config, IHostEnvironment env)
         {
+            var seedEnabled = config.GetValue<bool?>("SeedAdmin:Enabled") ?? true;
+            if (!seedEnabled)
+            {
+                return;
+            }
+
             // Keep it simple: ensure an initial admin user exists for fresh databases.
             var username = config.GetValue<string>("SeedAdmin:Username") ?? "admin";
             var password = config.GetValue<string>("SeedAdmin:Password");

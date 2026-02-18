@@ -16,7 +16,21 @@ public class JwtService : IJwtService
 
     public JwtService(IUsuarioServicio usuarioServicio, IConfiguration config)
     {
-        secretKey = config["JwtConfig:key"] ?? "dev-super-secret-key-change-me-please-change-this-key";
+        var configuredKey = config["JwtConfig:key"];
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
+        var isDevelopment = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
+
+        if (string.IsNullOrWhiteSpace(configuredKey))
+        {
+            if (!isDevelopment)
+            {
+                throw new InvalidOperationException("Missing required configuration: JwtConfig:key");
+            }
+
+            configuredKey = "dev-super-secret-key-change-me-please-change-this-key";
+        }
+
+        secretKey = configuredKey;
         _usuarioServicio = usuarioServicio;
     }
 

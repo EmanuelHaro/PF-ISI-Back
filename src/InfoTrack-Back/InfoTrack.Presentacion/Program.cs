@@ -19,7 +19,18 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key") ?? "dev-super-secret-key-change-me-please-change-this-key";
+var secretKey = builder.Configuration.GetValue<string>("JwtConfig:key");
+if (string.IsNullOrWhiteSpace(secretKey))
+{
+    if (builder.Environment.IsDevelopment())
+    {
+        secretKey = "dev-super-secret-key-change-me-please-change-this-key";
+    }
+    else
+    {
+        throw new InvalidOperationException("Missing required configuration: JwtConfig:key");
+    }
+}
 var keyBytes = Encoding.UTF8.GetBytes(secretKey);
 
 
