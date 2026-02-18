@@ -141,9 +141,17 @@ jobs:
           CI_SEED_ADMIN_PASSWORD: ${{ secrets.CI_SEED_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
+          LOGIN_PAYLOAD=$(python3 - <<'PY'
+          import json, os
+          print(json.dumps({
+              "User": os.environ["CI_SEED_ADMIN_USERNAME"],
+              "Password": os.environ["CI_SEED_ADMIN_PASSWORD"],
+          }))
+          PY
+          )
           TOKEN=$(curl -fsS -X POST http://localhost:5132/api/Autenticacion/LogIn \
             -H 'Content-Type: application/json' \
-            -d "{\"User\":\"${CI_SEED_ADMIN_USERNAME}\",\"Password\":\"${CI_SEED_ADMIN_PASSWORD}\"}" \
+            -d "${LOGIN_PAYLOAD}" \
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
           test -n "$TOKEN"
 
