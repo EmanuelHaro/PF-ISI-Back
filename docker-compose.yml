@@ -48,6 +48,8 @@ services:
       SeedAdmin__Username: ${SEED_ADMIN_USERNAME:-}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
       SeedAdmin__Enabled: ${SEED_ADMIN_ENABLED:-false}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN_0:-}
+      Cors__AllowedOrigins__1: ${CORS_ALLOWED_ORIGIN_1:-}
       WhatsAppMeta__ApiUrl: ${WHATSAPP_META_API_URL:-https://graph.facebook.com/v22.0/}
       WhatsAppMeta__PhoneId: ${WHATSAPP_META_PHONE_ID:-}
       WhatsAppMeta__AccessToken: ${WHATSAPP_META_ACCESS_TOKEN:-}

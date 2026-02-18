@@ -21,6 +21,7 @@ Copiar `.env.example` a `.env` y ajustar:
 - `JWT_SECRET_KEY`
 - `SEED_ADMIN_ENABLED` (`false` en producción)
 - `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (solo si activas seed)
+- `CORS_ALLOWED_ORIGIN_0` / `CORS_ALLOWED_ORIGIN_1` (en producción; en Development se permite cualquier origen)
 - `OPENAI_API_KEY` (requerida si usas OpenAI)
 
 Convencion recomendada:

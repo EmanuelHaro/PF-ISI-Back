@@ -61,6 +61,12 @@ builder.Services.AddDbContext<DBInfotrackContext>(options =>
         builder.Configuration.GetConnectionString("InfoTrackConnection"),
         sql => sql.MigrationsAssembly("InfoTrack.Infraestructura")));
 
+var corsAllowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()?
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .ToArray() ?? Array.Empty<string>();
+
 builder.Services.AddCors(opciones =>
 {
     opciones.AddPolicy("nuevaPolitica", app =>
@@ -71,9 +77,19 @@ builder.Services.AddCors(opciones =>
         }
         else
         {
-            app.WithOrigins("http://46.225.0.252", "http://46.225.0.252:19006")
-               .AllowAnyHeader()
-               .AllowAnyMethod();
+            if (corsAllowedOrigins.Length > 0)
+            {
+                app.WithOrigins(corsAllowedOrigins)
+                   .AllowAnyHeader()
+                   .AllowAnyMethod();
+            }
+            else
+            {
+                // Keep production strict by default when origins are not configured.
+                app.SetIsOriginAllowed(_ => false)
+                   .AllowAnyHeader()
+                   .AllowAnyMethod();
+            }
         }
     });
 });
