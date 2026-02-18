@@ -7,11 +7,13 @@ on:
       - "src/InfoTrack-Chatbot/**"
       - "docker-compose.yml"
       - ".github/workflows/chatbot-ci.yml"
+      - "!**/*.md"
   pull_request:
     paths:
       - "src/InfoTrack-Chatbot/**"
       - "docker-compose.yml"
       - ".github/workflows/chatbot-ci.yml"
+      - "!**/*.md"
   workflow_dispatch:
     inputs:
       push_images:

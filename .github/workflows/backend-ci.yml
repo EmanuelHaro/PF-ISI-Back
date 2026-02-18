@@ -7,11 +7,13 @@ on:
       - "src/InfoTrack-Back/**"
       - "docker-compose.yml"
       - ".github/workflows/backend-ci.yml"
+      - "!**/*.md"
   pull_request:
     paths:
       - "src/InfoTrack-Back/**"
       - "docker-compose.yml"
       - ".github/workflows/backend-ci.yml"
+      - "!**/*.md"
   workflow_dispatch:
     inputs:
       push_images:
