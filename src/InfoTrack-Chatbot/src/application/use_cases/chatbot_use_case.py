@@ -84,11 +84,12 @@ class ChatbotUseCase:
             "I can help with queue turns, procedures, and requirements."
         )
         self.easter_egg_ludem_reply = (
-            "🎉🚀 ¡Ludem mode ON! 💃🕺\n"
-            "Lu-dem, Lu-dem 🎵\n"
-            "Código y café ☕💻\n"
-            "Deploy sin drama 🚀\n"
-            "😎🔥✨"
+            "💙 A veces el código no es solo código.\n"
+            "Es noches largas, apuntes gastados, mates fríos y volver a empezar cuando parecía imposible.\n"
+            "Es estudiar mientras la vida pasa, caerse, levantarse y seguir.\n"
+            "Este software fue hecho con amor, esfuerzo y años de sacrificio por:\n"
+            "Lucas Depetris, Daniela Diaz, Emanuel Haro, Maribel Masucci y Fabian Cobos.\n"
+            "Si llegaste hasta acá, ojalá este mensaje te recuerde que todo valió la pena. ✨"
         )
 
     def _normalize_message(self, message: str) -> str:

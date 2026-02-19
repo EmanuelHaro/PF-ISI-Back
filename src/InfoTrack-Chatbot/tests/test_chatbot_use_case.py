@@ -291,8 +291,9 @@ def test_ludem_easter_egg_triggers_only_on_exact_match():
     result = use_case.answer_message("ludem software", "test-conv-18b")
 
     assert result["conversation_id"] == "test-conv-18b"
-    assert "lu-dem, lu-dem" in result["answer"].lower()
-    assert "deploy sin drama" in result["answer"].lower()
+    assert "este software fue hecho con amor" in result["answer"].lower()
+    assert "lucas depetris" in result["answer"].lower()
+    assert "fabian cobos" in result["answer"].lower()
     assert result["inference_ms"] == 0
 
     regular = use_case.answer_message("Quiero info de ludem software", "test-conv-18c")
