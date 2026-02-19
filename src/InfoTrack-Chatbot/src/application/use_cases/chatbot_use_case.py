@@ -18,6 +18,7 @@ class ChatbotUseCase:
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
         self.max_user_messages = int(os.getenv("CHAT_MAX_USER_MESSAGES", "30"))
+        self.min_vector_relevance = float(os.getenv("CHAT_MIN_VECTOR_RELEVANCE", "0.45"))
         self.domain_scope_reply_es = (
             "Solo puedo responder consultas de UTN-FRT e InfoTrack basadas en las FAQs y documentos disponibles. "
             "Preguntame por un trámite, requisito o turno."
@@ -25,6 +26,14 @@ class ChatbotUseCase:
         self.domain_scope_reply_en = (
             "I can only answer UTN-FRT and InfoTrack questions based on the available FAQs and documents. "
             "Ask me about a procedure, requirement, or queue/turn status."
+        )
+        self.no_context_reply_es = (
+            "No encontré información específica sobre esa consulta en las FAQs/documentos cargados. "
+            "Podés reformularla o consultar al Departamento de Alumnos."
+        )
+        self.no_context_reply_en = (
+            "I could not find specific information for that question in the loaded FAQs/documents. "
+            "You can rephrase it or contact the student office."
         )
 
     def _normalize_message(self, message: str) -> str:
@@ -109,6 +118,9 @@ class ChatbotUseCase:
     def _domain_scope_reply(self, message: str) -> str:
         return self.domain_scope_reply_en if self._looks_english(message) else self.domain_scope_reply_es
 
+    def _no_context_reply(self, message: str) -> str:
+        return self.no_context_reply_en if self._looks_english(message) else self.no_context_reply_es
+
     def _is_out_of_scope_query(self, message: str) -> bool:
         normalized = self._normalize_message(message)
         words = set(normalized.split())
@@ -173,6 +185,22 @@ class ChatbotUseCase:
         mentions_domain = len(words.intersection(domain_keywords)) > 0
         mentions_off_topic = len(words.intersection(off_topic_keywords)) > 0
         return mentions_off_topic and not mentions_domain
+
+    def _best_vector_relevance(self, context: list[dict]) -> float | None:
+        best = None
+        for item in context:
+            score = item.get("relevance_score")
+            if score is None:
+                score = item.get("score")
+            if score is None:
+                continue
+            try:
+                value = float(score)
+            except (TypeError, ValueError):
+                continue
+            if best is None or value > best:
+                best = value
+        return best
 
     def _is_ack_without_intent(self, message: str) -> bool:
         normalized = self._normalize_message(message)
@@ -260,15 +288,6 @@ class ChatbotUseCase:
                 "retrieval_ms": 0,
             }
 
-        if self._is_out_of_scope_query(message):
-            return {
-                "type": "direct",
-                "conversation_id": conversation_id,
-                "answer": self._domain_scope_reply(message),
-                "sources": [],
-                "retrieval_ms": 0,
-            }
-
         is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
         if is_simple and suggested_response:
             if has_prior_context:
@@ -306,10 +325,28 @@ class ChatbotUseCase:
         sources = list(dict.fromkeys(sources))
 
         if not context:
+            if self._is_out_of_scope_query(message):
+                answer = self._domain_scope_reply(message)
+            else:
+                answer = self._no_context_reply(message)
             return {
                 "type": "direct",
                 "conversation_id": conversation_id,
-                "answer": self._domain_scope_reply(message),
+                "answer": answer,
+                "sources": [],
+                "retrieval_ms": retrieval_ms,
+            }
+
+        best_relevance = self._best_vector_relevance(context)
+        if best_relevance is not None and best_relevance < self.min_vector_relevance:
+            if self._is_out_of_scope_query(message):
+                answer = self._domain_scope_reply(message)
+            else:
+                answer = self._no_context_reply(message)
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": answer,
                 "sources": [],
                 "retrieval_ms": retrieval_ms,
             }

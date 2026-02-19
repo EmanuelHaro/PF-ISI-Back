@@ -20,8 +20,11 @@ class FakeLLMProvider:
 
 class FakeVectorStore:
     def query(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
-        del query, retrieve_quantity, metadata_filter
-        return [{"id_faq": "1", "pregunta": "turno", "respuesta": "info"}]
+        del retrieve_quantity, metadata_filter
+        lowered = query.lower()
+        if any(word in lowered for word in ("libro", "quijote", "novela", "clima", "weather")):
+            return []
+        return [{"id_faq": "1", "pregunta": "turno", "respuesta": "info", "relevance_score": 0.9}]
 
     def get_by_id(self, document_id: str) -> list[dict]:
         return []
@@ -150,6 +153,16 @@ def test_out_of_scope_with_context_also_short_circuits_llm():
 
     assert result["conversation_id"] == "test-conv-11"
     assert "utn-frt" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+    assert use_case._test_llm.generate_calls == 0
+
+
+def test_in_domain_without_context_returns_no_context_message():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("Cambio de correlatividades", "test-conv-12")
+
+    assert result["conversation_id"] == "test-conv-12"
+    assert "no encontré información específica" in result["answer"].lower()
     assert result["inference_ms"] == 0
     assert use_case._test_llm.generate_calls == 0
 

@@ -74,20 +74,27 @@ def get_faqs_by_id_from_db(faq_id: str):
 
 def query_vector_db(query: str, retrieve_quantity: int = None, metadata_filter: dict = None) -> list:
     vector_db = get_vector_db()
-    faqs = vector_db.similarity_search(query=query, k=retrieve_quantity, filter=metadata_filter)
+    faqs_with_score = vector_db.similarity_search_with_score(
+        query=query,
+        k=retrieve_quantity or 4,
+        filter=metadata_filter,
+    )
 
     faqs_list = []
 
-    for faq in faqs:
+    for faq, distance_score in faqs_with_score:
         faq_text = faq.page_content
         faq_metadata = faq.metadata
         faq_id = faq_metadata.get("faq_id", "not found")
+        distance = float(distance_score)
+        relevance_score = 1.0 / (1.0 + max(distance, 0.0))
 
         faq_obj = {
             "id_faq": faq_id,
             "pregunta": faq_text.split("Respuesta: ")[0].split("Pregunta: ")[1].strip(),
             "respuesta": faq_text.split("Respuesta: ")[1].strip(),
             "ultima_modificacion": faq_metadata["last_update"],
+            "relevance_score": float(relevance_score),
         }
 
         faqs_list.append(faq_obj)
