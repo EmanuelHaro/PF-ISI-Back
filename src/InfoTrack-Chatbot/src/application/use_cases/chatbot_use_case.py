@@ -2,8 +2,7 @@ from uuid import uuid4
 from time import perf_counter
 import re
 import os
-
-from langchain_core.output_parsers import StrOutputParser
+from typing import Iterator
 from langchain_core.prompts import ChatPromptTemplate
 
 from domain.ports.chat_history_store import ChatHistoryStore
@@ -113,52 +112,46 @@ class ChatbotUseCase:
 
         return history[start_index:]
 
-    def answer_message(
+    def persist_exchange(self, conversation_id: str, message: str, answer: str) -> None:
+        self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
+        self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=answer)
+
+    def prepare_chat_completion(
         self,
         message: str,
         conversation_id: str | None = None,
         request_history: list[dict] | None = None,
     ) -> dict:
-        start_total = perf_counter()
         conversation_id = conversation_id or self.create_conversation()
         history_limit = max(10, (self.max_user_messages * 2) + 1)
-        persisted_history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=history_limit, offset=0)
+        persisted_history = self.chat_history_store.get_messages(
+            conversation_id=conversation_id,
+            limit=history_limit,
+            offset=0,
+        )
         history_source = request_history if request_history else persisted_history
         history = self._trim_history_window(history_source, self.max_user_messages)
         has_prior_context = bool(history)
-        
-        # Check for simple greetings/language questions
+
         is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
         if is_simple and suggested_response:
             if has_prior_context:
-                follow_up = self._reply_for_repeated_greeting(message)
-                self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
-                self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=follow_up)
-
-                latency_ms = int((perf_counter() - start_total) * 1000)
                 return {
+                    "type": "direct",
                     "conversation_id": conversation_id,
-                    "answer": follow_up,
+                    "answer": self._reply_for_repeated_greeting(message),
                     "sources": [],
-                    "latency_ms": latency_ms,
                     "retrieval_ms": 0,
-                    "inference_ms": 0,
                 }
 
-            self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
-            self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=suggested_response)
-            
-            latency_ms = int((perf_counter() - start_total) * 1000)
             return {
+                "type": "direct",
                 "conversation_id": conversation_id,
                 "answer": suggested_response,
                 "sources": [],
-                "latency_ms": latency_ms,
                 "retrieval_ms": 0,
-                "inference_ms": 0,
             }
-        
-        # Continue with normal flow
+
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
         start_retrieval = perf_counter()
@@ -191,21 +184,53 @@ class ChatbotUseCase:
                 "question": question_with_history,
             }
         )
-        start_inference = perf_counter()
-        model_output = self.llm_provider.generate(str(prompt_with_data))
-        inference_ms = int((perf_counter() - start_inference) * 1000)
-        answer = StrOutputParser().invoke(model_output)
-        latency_ms = int((perf_counter() - start_total) * 1000)
-
-        self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
-        self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=answer)
 
         return {
+            "type": "llm",
             "conversation_id": conversation_id,
-            "answer": answer,
+            "prompt": str(prompt_with_data),
             "sources": sources,
-            "latency_ms": latency_ms,
             "retrieval_ms": retrieval_ms,
+        }
+
+    def stream_completion(self, prompt: str) -> Iterator[str]:
+        return self.llm_provider.stream(prompt)
+
+    def answer_message(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+        request_history: list[dict] | None = None,
+    ) -> dict:
+        start_total = perf_counter()
+        prepared = self.prepare_chat_completion(message, conversation_id=conversation_id, request_history=request_history)
+        resolved_conversation_id = prepared["conversation_id"]
+
+        if prepared["type"] == "direct":
+            answer = prepared["answer"]
+            self.persist_exchange(resolved_conversation_id, message, answer)
+            latency_ms = int((perf_counter() - start_total) * 1000)
+            return {
+                "conversation_id": resolved_conversation_id,
+                "answer": answer,
+                "sources": prepared["sources"],
+                "latency_ms": latency_ms,
+                "retrieval_ms": prepared["retrieval_ms"],
+                "inference_ms": 0,
+            }
+
+        start_inference = perf_counter()
+        answer = self.llm_provider.generate(prepared["prompt"])
+        latency_ms = int((perf_counter() - start_total) * 1000)
+        inference_ms = int((perf_counter() - start_inference) * 1000)
+        self.persist_exchange(resolved_conversation_id, message, answer)
+
+        return {
+            "conversation_id": resolved_conversation_id,
+            "answer": answer,
+            "sources": prepared["sources"],
+            "latency_ms": latency_ms,
+            "retrieval_ms": prepared["retrieval_ms"],
             "inference_ms": inference_ms,
         }
 

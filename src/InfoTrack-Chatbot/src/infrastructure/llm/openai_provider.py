@@ -1,4 +1,5 @@
 import os
+from typing import Iterator
 
 
 class OpenAILLMProvider:
@@ -20,9 +21,20 @@ class OpenAILLMProvider:
         return OpenAI(api_key=self.api_key)
 
     def generate(self, prompt: str) -> str:
+        return "".join(chunk for chunk in self.stream(prompt)).strip()
+
+    def stream(self, prompt: str) -> Iterator[str]:
         client = self._get_client()
-        response = client.responses.create(model=self.model_name, input=prompt)
-        return response.output_text
+        stream = client.chat.completions.create(
+            model=self.model_name,
+            messages=[{"role": "user", "content": prompt}],
+            stream=True,
+        )
+
+        for chunk in stream:
+            delta = chunk.choices[0].delta.content or ""
+            if delta:
+                yield delta
 
     def is_available(self) -> bool:
         try:

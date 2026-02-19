@@ -2,7 +2,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from starlette.status import HTTP_503_SERVICE_UNAVAILABLE
 
-from application.streaming.sse import build_chat_sse_events, format_sse_event
+from time import perf_counter
+from application.streaming.sse import format_sse_event
 from application.use_cases.chatbot_use_case import ChatbotUseCase
 from config.dependencies import get_chatbot_use_case
 from schemas.chatbot import ChatRequest, ChatResponse, ConversationResponse, QueryRequest
@@ -126,11 +127,17 @@ async def chat_with_bot_messages_stream(
 
         return StreamingResponse(unavailable_events(), media_type="text/event-stream")
 
+    request_history = [{"role": msg.autor, "content": msg.contenido} for msg in request.historial]
+
     try:
-        chat_result = _build_chat_response(request, use_case)
+        prepared = use_case.prepare_chat_completion(
+            request.mensaje,
+            conversation_id=request.conversation_id,
+            request_history=request_history,
+        )
     except Exception as e:  # pylint: disable=broad-except
-        detail = f"Error al generar la respuesta del bot: {e}"
-        logger.error(f"Error al generar la respuesta del bot en /messages/stream: {e}")
+        detail = f"Error al preparar la respuesta del bot: {e}"
+        logger.error(f"Error al preparar respuesta en /messages/stream: {e}")
 
         def error_events():
             yield format_sse_event("error", {"detail": detail})
@@ -138,16 +145,53 @@ async def chat_with_bot_messages_stream(
 
         return StreamingResponse(error_events(), media_type="text/event-stream")
 
-    metadata = {
-        "conversation_id": chat_result["conversation_id"],
-        "sources": chat_result.get("sources", []),
-        "latency_ms": chat_result.get("latency_ms"),
-        "retrieval_ms": chat_result.get("retrieval_ms"),
-        "inference_ms": chat_result.get("inference_ms"),
-    }
+    def stream_events():
+        start_total = perf_counter()
+        conversation_id = prepared["conversation_id"]
+        sources = prepared.get("sources", [])
+        retrieval_ms = prepared.get("retrieval_ms", 0)
+
+        try:
+            if prepared["type"] == "direct":
+                answer = prepared["answer"]
+                yield format_sse_event("token", {"text": answer})
+                use_case.persist_exchange(conversation_id, request.mensaje, answer)
+                metadata = {
+                    "conversation_id": conversation_id,
+                    "sources": sources,
+                    "latency_ms": int((perf_counter() - start_total) * 1000),
+                    "retrieval_ms": retrieval_ms,
+                    "inference_ms": 0,
+                }
+                yield format_sse_event("metadata", metadata)
+                yield format_sse_event("done", {"status": "completed"})
+                return
+
+            start_inference = perf_counter()
+            answer_chunks = []
+            for chunk in use_case.stream_completion(prepared["prompt"]):
+                answer_chunks.append(chunk)
+                yield format_sse_event("token", {"text": chunk})
+
+            answer = "".join(answer_chunks).strip()
+            use_case.persist_exchange(conversation_id, request.mensaje, answer)
+            inference_ms = int((perf_counter() - start_inference) * 1000)
+            metadata = {
+                "conversation_id": conversation_id,
+                "sources": sources,
+                "latency_ms": int((perf_counter() - start_total) * 1000),
+                "retrieval_ms": retrieval_ms,
+                "inference_ms": inference_ms,
+            }
+            yield format_sse_event("metadata", metadata)
+            yield format_sse_event("done", {"status": "completed"})
+        except Exception as e:  # pylint: disable=broad-except
+            logger.error(f"Error al streamear respuesta del bot: {e}")
+            yield format_sse_event("error", {"detail": f"Error al generar la respuesta del bot: {e}"})
+            yield format_sse_event("done", {"status": "failed"})
 
     return StreamingResponse(
-        build_chat_sse_events(chat_result["answer"], metadata=metadata),
+        stream_events(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
