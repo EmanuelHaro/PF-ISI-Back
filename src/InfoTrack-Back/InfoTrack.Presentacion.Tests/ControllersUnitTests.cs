@@ -31,6 +31,24 @@ public class ControllersUnitTests
             Task.FromResult(new List<Tramite> { new Tramite { IdTramite = 1, Descripcion = "Consulta" } });
     }
 
+    private sealed class FakeFilaServicio : IFilaServicio
+    {
+        public Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId) => throw new System.NotImplementedException();
+        public Task<List<FilaVirtual>> ObtenerFila() => Task.FromResult(new List<FilaVirtual>());
+        public Task<bool> EliminarTurnoDeFila(int IdfilaVirtual) => Task.FromResult(true);
+        public Task<Turno> AtenderTurno(int idTurno) => throw new System.NotImplementedException();
+        public Task<Turno?> ObtenerTurnoEnVentanilla() => Task.FromResult<Turno?>(null);
+        public Task<Turno> FinalizarAtencion() => throw new System.NotImplementedException();
+        public Task<Turno> CancelarTurno(int idTurno) => throw new System.NotImplementedException();
+        public Task<Turno> CancelarTurnoPorPublicToken(string publicToken) => throw new System.NotImplementedException();
+        public Task<int> CantidadPersonasAdelanteAsync(int idTurno) => Task.FromResult(0);
+        public Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken) => Task.FromResult(0);
+        public Task<int> ObtenerEstadoTurno(int idTurno) => Task.FromResult(1);
+        public Task<bool> ActualizarTelefonoTurno(int idTurno, string? telefono) => Task.FromResult(true);
+        public Task<bool> ActualizarTelefonoTurnoPorPublicToken(string publicToken, string? telefono) => Task.FromResult(true);
+        public Task<bool> LegajoDisponibleAsync(double legajo) => Task.FromResult(true);
+    }
+
     private sealed class FakeJwtOk : IJwtService
     {
         public Task<AuthTokens> LogIn(Usuario request) => Task.FromResult(new AuthTokens
@@ -58,7 +76,7 @@ public class ControllersUnitTests
     [Fact]
     public async Task TurnoController_ObtenerProximoTurno_ReturnsOk()
     {
-        var controller = new TurnoController(new FakeTurnoServicio());
+        var controller = new TurnoController(new FakeTurnoServicio(), new FakeFilaServicio());
         var result = await controller.ObtenerProximoTurno();
         Assert.IsType<OkObjectResult>(result);
     }
