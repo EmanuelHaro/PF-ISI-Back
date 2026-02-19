@@ -89,7 +89,9 @@ class ChatbotUseCase:
             "Es estudiar mientras la vida pasa, caerse, levantarse y seguir.\n"
             "Este software fue hecho con amor y esfuerzo por:\n"
             "Lucas Depetris, Daniela Diaz, Emanuel Haro, Maribel Masucci y Fabian Cobos.\n"
-            "Estamos a un paso de recibirnos, y cada línea de este proyecto lleva un pedacito de ese sueño. ✨"
+            "Estamos a un paso de recibirnos, y cada línea de este proyecto lleva un pedacito de ese sueño que comenzamos hace tantos años.\n"
+            "Desde que pisamos por primera vez la facultad, en el camino conocimos profesores, compañeros y amigos "
+            "que ojalá duren para toda la vida. ✨"
         )
         self.easter_egg_hint_reply = (
             "🕵️‍♂️ Acertijo: hubo un equipo que arrancó haciendo videojuegos de lengua de señas 🎮🤟\n"
