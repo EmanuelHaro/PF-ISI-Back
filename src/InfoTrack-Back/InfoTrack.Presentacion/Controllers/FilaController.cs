@@ -94,14 +94,15 @@ namespace InfoTrack.Presentacion.Controllers
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var filaTask = _filaServicio.ObtenerFila();
-                    var turnoTask = _filaServicio.ObtenerTurnoEnVentanilla();
-                    await Task.WhenAll(filaTask, turnoTask);
+                    // EF Core DbContext is scoped per request and not thread-safe:
+                    // execute repository/service queries sequentially in this SSE loop.
+                    var fila = await _filaServicio.ObtenerFila();
+                    var turnoEnVentanilla = await _filaServicio.ObtenerTurnoEnVentanilla();
 
                     var payload = new
                     {
-                        fila = filaTask.Result,
-                        turnoEnVentanilla = turnoTask.Result,
+                        fila,
+                        turnoEnVentanilla,
                         generatedAtUtc = DateTime.UtcNow,
                     };
 
