@@ -17,6 +17,8 @@ namespace InfoTrack.Infraestructura.Persistence.Entities
         public string NombreTurno { get; set; } = string.Empty;
         [MaxLength(64)]
         public string? PublicToken { get; set; }
+        [MaxLength(64)]
+        public string? DeviceId { get; set; }
         public double Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }

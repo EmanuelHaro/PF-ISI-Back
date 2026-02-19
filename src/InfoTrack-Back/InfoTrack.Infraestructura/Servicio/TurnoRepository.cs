@@ -21,6 +21,7 @@ public class TurnoRepository : ITurnoRepository
         {
             NombreTurno = turno.NombreTurno,
             PublicToken = string.IsNullOrWhiteSpace(turno.PublicToken) ? Guid.NewGuid().ToString("N") : turno.PublicToken,
+            DeviceId = turno.DeviceId,
             Legajo = turno.Legajo ?? 0,
             FechaDeCreacion = turno.FechaDeCreacion,
             FechaUltimaModificacion = turno.FechaUltimaModificacion,
@@ -182,6 +183,7 @@ public class TurnoRepository : ITurnoRepository
             IdTurno = dto.IdTurno,
             NombreTurno = dto.NombreTurno,
             PublicToken = dto.PublicToken,
+            DeviceId = dto.DeviceId,
             Legajo = dto.Legajo,
             FechaDeCreacion = dto.FechaDeCreacion,
             FechaUltimaModificacion = dto.FechaUltimaModificacion,

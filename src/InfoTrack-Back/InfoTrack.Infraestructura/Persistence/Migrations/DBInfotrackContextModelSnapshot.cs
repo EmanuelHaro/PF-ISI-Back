@@ -109,6 +109,10 @@ namespace InfoTrack.Infraestructura.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdTurno"));
 
+                    b.Property<string>("DeviceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTime>("FechaDeCreacion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
