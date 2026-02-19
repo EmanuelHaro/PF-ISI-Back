@@ -16,6 +16,8 @@ class FakeLLMProvider:
                 return '{"intent":"memory_last_user_message","option":null}'
             if "Current message: Me recuerrdas de que hablamos antes?" in prompt:
                 return '{"intent":"memory_last_user_message","option":null}'
+            if "Current message: El primero cual fue?" in prompt:
+                return '{"intent":"memory_last_user_message","option":null}'
             if "Current message: Quiero saber como te llamas" in prompt:
                 return '{"intent":"assistant_identity","option":null}'
             return '{"intent":"none","option":null}'
@@ -282,6 +284,22 @@ def test_memory_recall_skips_ack_messages_and_returns_last_meaningful():
     assert result["conversation_id"] == "test-conv-20"
     assert "quiero saber como te llamas" in result["answer"].lower()
     assert "excelente" not in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
+def test_memory_recall_can_return_first_user_message():
+    use_case = create_chatbot_use_case_with_empty_context()
+    history = [
+        {"autor": "usuario", "contenido": "hola"},
+        {"autor": "usuario", "contenido": "Quiero realizar la resolucion 531"},
+        {"autor": "usuario", "contenido": "Quiero hacer la libreta universitaria"},
+    ]
+
+    result = use_case.answer_message("El primero cual fue?", "test-conv-21", request_history=history)
+
+    assert result["conversation_id"] == "test-conv-21"
+    assert "tu primer mensaje fue" in result["answer"].lower()
+    assert "\"Quiero realizar la resolucion 531\"" in result["answer"]
     assert result["inference_ms"] == 0
 
 

@@ -323,6 +323,15 @@ class ChatbotUseCase:
         words = normalized.split()
         return len(words) <= 2 and all(word in acks for word in words)
 
+    def _is_low_information_user_message(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        if not normalized:
+            return True
+        if self._is_ack_without_intent(message):
+            return True
+        is_greeting, _ = self._is_simple_greeting_or_language_question(message)
+        return is_greeting
+
     def _ack_reply(self, message: str) -> str:
         if self._looks_english(message):
             return "Great, tell me your query and I'll help you."
@@ -505,13 +514,52 @@ class ChatbotUseCase:
                 if current_normalized and self._normalize_message(content) == current_normalized:
                     continue
                 # Ignore short/low-information acknowledgements to recall meaningful context.
-                if self._is_ack_without_intent(content):
+                if self._is_low_information_user_message(content):
                     continue
                 if content:
                     return content
         return ""
 
+    def _first_user_message(self, history: list[dict], current_message: str | None = None) -> str:
+        current_normalized = self._normalize_message(current_message or "")
+        for item in history:
+            if self._is_user_role(self._history_role(item)):
+                content = self._history_content(item)
+                if not content:
+                    continue
+                # Some clients include the current user message in request history.
+                if current_normalized and self._normalize_message(content) == current_normalized:
+                    continue
+                if self._is_low_information_user_message(content):
+                    continue
+                return content
+        return ""
+
+    def _is_first_message_recall_request(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        first_markers = {
+            "el primero cual fue",
+            "cual fue el primero",
+            "cuál fue el primero",
+            "que te mande al principio",
+            "qué te mandé al principio",
+            "al principio",
+            "primer mensaje",
+            "primero cual",
+        }
+        return any(marker in normalized for marker in first_markers)
+
     def _memory_recall_reply(self, history: list[dict], message: str) -> str:
+        if self._is_first_message_recall_request(message):
+            first = self._first_user_message(history, current_message=message)
+            if first:
+                if self._looks_english(message):
+                    return f"Your first message was: \"{first}\"."
+                return f"Tu primer mensaje fue: \"{first}\"."
+            if self._looks_english(message):
+                return "I don't have a first user message in this conversation yet."
+            return "Todavía no tengo un primer mensaje tuyo en esta conversación."
+
         last = self._last_user_message(history, current_message=message)
         if last:
             if self._looks_english(message):
