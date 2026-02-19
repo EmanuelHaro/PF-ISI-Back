@@ -4,9 +4,11 @@ from application.use_cases.chatbot_use_case import ChatbotUseCase
 class FakeLLMProvider:
     def __init__(self):
         self.generate_calls = 0
+        self.last_prompt = None
 
     def generate(self, prompt: str) -> str:
         self.generate_calls += 1
+        self.last_prompt = prompt
         if "You are an intent router for a UTN/InfoTrack chatbot." in prompt:
             if "Current message: 3" in prompt:
                 return '{"intent":"turnos_menu_option","option":3}'
@@ -44,10 +46,13 @@ class FakeLLMProvider:
 class FakeVectorStore:
     def __init__(self):
         self.last_query = None
+        self.last_retrieve_quantity = None
+        self.last_metadata_filter = None
 
     def query(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
         self.last_query = query
-        del retrieve_quantity, metadata_filter
+        self.last_retrieve_quantity = retrieve_quantity
+        self.last_metadata_filter = metadata_filter
         lowered = query.lower()
         if any(word in lowered for word in ("libro", "quijote", "novela", "clima", "weather")):
             return []
@@ -164,6 +169,11 @@ def test_non_greeting_goes_to_llm():
     # The retrieval_ms should not be 0 since it queries the vector store
     assert isinstance(result["retrieval_ms"], int)
     assert result["inference_ms"] >= 0
+    assert result["answer"] == "Mocked response"
+    assert result["sources"] == ["1"]
+    assert use_case._test_llm.last_prompt is not None
+    assert "question:" in use_case._test_llm.last_prompt.lower()
+    assert "What are the enrollment requirements?" in use_case._test_llm.last_prompt
 
 
 def test_out_of_scope_without_context_returns_domain_scope_message():
@@ -426,6 +436,8 @@ def test_router_direct_path_probes_retrieval_with_raw_message():
 
     assert result["conversation_id"] == "test-conv-23"
     assert use_case._test_vector_store.last_query == "Como estas?"
+    assert use_case._test_vector_store.last_retrieve_quantity == 5
+    assert use_case._test_vector_store.last_metadata_filter == {"type": "faq"}
     assert result["inference_ms"] >= 0
 
 
@@ -436,3 +448,26 @@ def test_short_domain_query_prefers_retrieval_without_router():
 
     assert result["conversation_id"] == "test-conv-24"
     assert use_case._test_vector_store.last_query == "tutora"
+
+
+def test_llm_prompt_contains_history_and_retrieved_context():
+    use_case = create_chatbot_use_case()
+    history = [
+        {"autor": "usuario", "contenido": "Quiero pedir excepción 5.3.1"},
+        {"autor": "bot", "contenido": "Perfecto, ¿qué necesitas saber?"},
+    ]
+
+    result = use_case.answer_message(
+        "Que papeles necesito? Que condiciones?",
+        "test-conv-25",
+        request_history=history,
+    )
+
+    assert result["conversation_id"] == "test-conv-25"
+    assert result["answer"] == "Mocked response"
+    assert result["sources"] == ["1"]
+    assert use_case._test_llm.last_prompt is not None
+    assert "Previous conversation:" in use_case._test_llm.last_prompt
+    assert "Current user question:" in use_case._test_llm.last_prompt
+    assert "Que papeles necesito? Que condiciones?" in use_case._test_llm.last_prompt
+    assert "id_faq" in use_case._test_llm.last_prompt
