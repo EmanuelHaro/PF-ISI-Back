@@ -2,7 +2,6 @@ import os
 
 from chromadb import PersistentClient
 from langchain_chroma import Chroma
-from langchain_core.documents import Document
 from infrastructure.embeddings.factory import build_embedding_provider
 
 from models.faq import FAQ
@@ -123,18 +122,22 @@ async def add_faq_to_db(faq: FAQ):
 async def update_faq_in_db(faq: FAQ):
     vector_db = get_vector_db()
     faq_text = f"Pregunta: {faq.pregunta} Respuesta: {faq.respuesta}"
+    faq_id = f"{faq.id_faq}"
+    metadata = {
+        "type": "faq",
+        "source": "db",
+        "faq_id": faq_id,
+        "last_update": f"{faq.ultima_modificacion}",
+    }
 
-    vector_db.update_document(
-        document_id=f"{faq.id_faq}",
-        document=Document(
-            page_content=faq_text,
-            metadata={
-                "type": "faq",
-                "source": "db",
-                "faq_id": f"{faq.id_faq}",
-                "last_update": f"{faq.ultima_modificacion}",
-            },
-        ),
+    # Upsert semantics for Chroma:
+    # if the id does not exist yet, plain update can be a no-op.
+    # delete + add guarantees the latest content is indexed.
+    await vector_db.adelete(ids=[faq_id])
+    await vector_db.aadd_texts(
+        texts=[faq_text],
+        ids=[faq_id],
+        metadatas=[metadata],
     )
 
 

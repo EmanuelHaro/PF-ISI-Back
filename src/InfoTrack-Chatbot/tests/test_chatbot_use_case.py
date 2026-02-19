@@ -6,8 +6,19 @@ class FakeLLMProvider:
         self.generate_calls = 0
 
     def generate(self, prompt: str) -> str:
-        del prompt
         self.generate_calls += 1
+        if "You are an intent router for a UTN/InfoTrack chatbot." in prompt:
+            if "Current message: 3" in prompt:
+                return '{"intent":"turnos_menu_option","option":3}'
+            if "Current message: Cual era esa consulta?" in prompt:
+                return '{"intent":"turnos_menu_recap","option":null}'
+            if "Current message: No, quiero saber que te mande antes" in prompt:
+                return '{"intent":"memory_last_user_message","option":null}'
+            if "Current message: Me recuerrdas de que hablamos antes?" in prompt:
+                return '{"intent":"memory_last_user_message","option":null}'
+            if "Current message: Quiero saber como te llamas" in prompt:
+                return '{"intent":"assistant_identity","option":null}'
+            return '{"intent":"none","option":null}'
         return "Mocked response"
 
     def stream(self, prompt: str):
@@ -167,6 +178,113 @@ def test_in_domain_without_context_returns_no_context_message():
     assert use_case._test_llm.generate_calls == 0
 
 
+def test_short_turnos_query_returns_guided_options_without_llm():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("Turnos", "test-conv-13")
+
+    assert result["conversation_id"] == "test-conv-13"
+    assert "sobre turnos" in result["answer"].lower()
+    assert "cómo sacar un turno" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+    assert use_case._test_llm.generate_calls == 0
+
+
+def test_turnos_menu_followup_numeric_option_uses_context():
+    use_case = create_chatbot_use_case_with_empty_context()
+    history = [
+        {"autor": "bot", "contenido": "Sobre turnos, puedo ayudarte con:\n1. Qué documentación necesitás para un turno.\n2. Cómo sacar un turno.\n3. Cómo consultar o cancelar tu turno.\nDecime cuál opción necesitás."}
+    ]
+
+    result = use_case.answer_message("3", "test-conv-14", request_history=history)
+
+    assert result["conversation_id"] == "test-conv-14"
+    assert "mi turno" in result["answer"].lower()
+    assert "cancelar" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
+def test_turnos_menu_recap_request_uses_context():
+    use_case = create_chatbot_use_case_with_empty_context()
+    history = [
+        {"autor": "bot", "contenido": "Sobre turnos, puedo ayudarte con:\n1. Qué documentación necesitás para un turno.\n2. Cómo sacar un turno.\n3. Cómo consultar o cancelar tu turno.\nDecime cuál opción necesitás."}
+    ]
+
+    result = use_case.answer_message("Cual era esa consulta?", "test-conv-15", request_history=history)
+
+    assert result["conversation_id"] == "test-conv-15"
+    assert "sobre turnos" in result["answer"].lower()
+    assert "cómo sacar un turno" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
+def test_memory_recall_with_long_phrase_uses_history():
+    use_case = create_chatbot_use_case_with_empty_context()
+    history = [
+        {"autor": "bot", "contenido": "Sobre turnos, puedo ayudarte con:\n1...\nDecime cuál opción necesitás."},
+        {"autor": "usuario", "contenido": "3"},
+    ]
+
+    result = use_case.answer_message("No, quiero saber que te mande antes", "test-conv-16", request_history=history)
+
+    assert result["conversation_id"] == "test-conv-16"
+    assert "tu mensaje anterior fue" in result["answer"].lower()
+    assert "\"3\"" in result["answer"]
+    assert result["inference_ms"] == 0
+
+
+def test_memory_recall_skips_current_message_if_client_sent_it_in_history():
+    use_case = create_chatbot_use_case_with_empty_context()
+    current = "No, quiero saber que te mande antes"
+    history = [
+        {"autor": "usuario", "contenido": "3"},
+        {"autor": "usuario", "contenido": current},
+    ]
+
+    result = use_case.answer_message(current, "test-conv-17", request_history=history)
+
+    assert result["conversation_id"] == "test-conv-17"
+    assert "\"3\"" in result["answer"]
+    assert current not in result["answer"]
+    assert result["inference_ms"] == 0
+
+
+def test_assistant_identity_question_routes_without_retrieval_fallback():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("Quiero saber como te llamas", "test-conv-18")
+
+    assert result["conversation_id"] == "test-conv-18"
+    assert "uteniano" in result["answer"].lower()
+    assert "infotrack" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
+def test_ack_with_prior_context_returns_ack_reply_not_domain_scope():
+    use_case = create_chatbot_use_case()
+    existing_history = [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "ok"}]
+
+    result = use_case.answer_message("Excelente", "test-conv-19", request_history=existing_history)
+
+    assert result["conversation_id"] == "test-conv-19"
+    assert "contame tu consulta" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
+def test_memory_recall_skips_ack_messages_and_returns_last_meaningful():
+    use_case = create_chatbot_use_case_with_empty_context()
+    history = [
+        {"autor": "usuario", "contenido": "Quiero saber como te llamas"},
+        {"autor": "usuario", "contenido": "Excelente"},
+        {"autor": "usuario", "contenido": "Me recuerrdas de que hablamos antes?"},
+    ]
+
+    result = use_case.answer_message("Me recuerrdas de que hablamos antes?", "test-conv-20", request_history=history)
+
+    assert result["conversation_id"] == "test-conv-20"
+    assert "quiero saber como te llamas" in result["answer"].lower()
+    assert "excelente" not in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
 def test_simple_greeting_with_existing_history_does_not_repeat_welcome():
     use_case = create_chatbot_use_case()
     existing_history = [{"role": "bot", "content": "¡Hola! Soy Uteniano 😎. ¿En qué puedo ayudarte hoy?"}]
@@ -239,11 +357,11 @@ def test_message_limit_uses_sliding_window_without_error():
     assert "contame tu consulta" in result["answer"].lower()
 
 
-def test_ack_without_intent_with_history_returns_domain_scope_message():
+def test_ack_without_intent_with_history_returns_ack_message():
     use_case = create_chatbot_use_case()
     existing_history = [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "ok"}]
 
     result = use_case.answer_message("wow", "test-conv-10", request_history=existing_history)
 
     assert result["conversation_id"] == "test-conv-10"
-    assert "utn-frt" in result["answer"].lower()
+    assert "contame tu consulta" in result["answer"].lower()

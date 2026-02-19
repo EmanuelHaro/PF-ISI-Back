@@ -2,6 +2,7 @@ from uuid import uuid4
 from time import perf_counter
 import re
 import os
+import json
 from typing import Iterator
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -12,13 +13,24 @@ from services.templates import QA_TEMPLATE_SHORT
 
 
 class ChatbotUseCase:
+    INTENT_ACK_NO_INTENT = "ack_no_intent"
+    INTENT_GREETING = "greeting"
+    INTENT_REPEATED_GREETING = "repeated_greeting"
+    INTENT_TURNOS_GENERAL = "turnos_general"
+    INTENT_OUT_OF_SCOPE = "out_of_scope"
+    INTENT_NO_CONTEXT = "no_context"
+    INTENT_RAG = "rag"
+    INTENT_MEMORY_RECALL = "memory_recall"
+    INTENT_ASSISTANT_IDENTITY = "assistant_identity"
+
     def __init__(self, llm_provider: LLMProvider, vector_store: VectorStore, chat_history_store: ChatHistoryStore):
         self.llm_provider = llm_provider
         self.vector_store = vector_store
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
         self.max_user_messages = int(os.getenv("CHAT_MAX_USER_MESSAGES", "30"))
-        self.min_vector_relevance = float(os.getenv("CHAT_MIN_VECTOR_RELEVANCE", "0.45"))
+        self.min_vector_relevance = float(os.getenv("CHAT_MIN_VECTOR_RELEVANCE", "0.35"))
+        self.enable_context_intent_router = os.getenv("CHAT_ENABLE_CONTEXT_INTENT_ROUTER", "true").strip().lower() in {"1", "true", "yes", "on"}
         self.domain_scope_reply_es = (
             "Solo puedo responder consultas de UTN-FRT e InfoTrack basadas en las FAQs y documentos disponibles. "
             "Preguntame por un trámite, requisito o turno."
@@ -34,6 +46,28 @@ class ChatbotUseCase:
         self.no_context_reply_en = (
             "I could not find specific information for that question in the loaded FAQs/documents. "
             "You can rephrase it or contact the student office."
+        )
+        self.turnos_hint_reply_es = (
+            "Sobre turnos, puedo ayudarte con:\n"
+            "1. Qué documentación necesitás para un turno.\n"
+            "2. Cómo sacar un turno.\n"
+            "3. Cómo consultar o cancelar tu turno.\n"
+            "Decime cuál opción necesitás."
+        )
+        self.turnos_hint_reply_en = (
+            "About queue turns, I can help with:\n"
+            "1. Required documentation for a turn.\n"
+            "2. How to request a turn.\n"
+            "3. How to check or cancel your turn.\n"
+            "Tell me which option you need."
+        )
+        self.assistant_identity_reply_es = (
+            "Soy Uteniano, el asistente virtual de InfoTrack para UTN-FRT. "
+            "Puedo ayudarte con turnos, trámites y requisitos."
+        )
+        self.assistant_identity_reply_en = (
+            "I'm Uteniano, the InfoTrack virtual assistant for UTN-FRT. "
+            "I can help with queue turns, procedures, and requirements."
         )
 
     def _normalize_message(self, message: str) -> str:
@@ -121,6 +155,12 @@ class ChatbotUseCase:
     def _no_context_reply(self, message: str) -> str:
         return self.no_context_reply_en if self._looks_english(message) else self.no_context_reply_es
 
+    def _turnos_hint_reply(self, message: str) -> str:
+        return self.turnos_hint_reply_en if self._looks_english(message) else self.turnos_hint_reply_es
+
+    def _assistant_identity_reply(self, message: str) -> str:
+        return self.assistant_identity_reply_en if self._looks_english(message) else self.assistant_identity_reply_es
+
     def _is_out_of_scope_query(self, message: str) -> bool:
         normalized = self._normalize_message(message)
         words = set(normalized.split())
@@ -202,6 +242,64 @@ class ChatbotUseCase:
                 best = value
         return best
 
+    def _is_short_turnos_query(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        return normalized in {"turno", "turnos"}
+
+    def _is_identity_meta_candidate(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        patterns = {
+            "como te llamas",
+            "cómo te llamas",
+            "cual es tu nombre",
+            "cuál es tu nombre",
+            "quien eres",
+            "quién eres",
+            "quien sos",
+            "quién sos",
+            "what is your name",
+            "who are you",
+        }
+        return any(pattern in normalized for pattern in patterns)
+
+    def _route_pre_retrieval_intent(self, message: str, has_prior_context: bool) -> tuple[str, str] | None:
+        if has_prior_context and self._is_ack_without_intent(message):
+            return self.INTENT_ACK_NO_INTENT, self._ack_reply(message)
+
+        is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
+        if is_simple and suggested_response:
+            if has_prior_context:
+                return self.INTENT_REPEATED_GREETING, self._reply_for_repeated_greeting(message)
+            return self.INTENT_GREETING, suggested_response
+
+        if self._is_short_turnos_query(message):
+            return self.INTENT_TURNOS_GENERAL, self._turnos_hint_reply(message)
+
+        return None
+
+    def _route_post_retrieval_intent(
+        self,
+        message: str,
+        context: list[dict],
+        best_relevance: float | None,
+        has_prior_context: bool,
+    ) -> tuple[str, str | None]:
+        if not context:
+            if self._is_out_of_scope_query(message):
+                return self.INTENT_OUT_OF_SCOPE, self._domain_scope_reply(message)
+            return self.INTENT_NO_CONTEXT, self._no_context_reply(message)
+
+        if best_relevance is not None and best_relevance < self.min_vector_relevance:
+            # If there is conversation context, prefer continuing with RAG instead of
+            # hard-falling to "no context" for slightly weak retrieval.
+            if has_prior_context:
+                return self.INTENT_RAG, None
+            if self._is_out_of_scope_query(message):
+                return self.INTENT_OUT_OF_SCOPE, self._domain_scope_reply(message)
+            return self.INTENT_NO_CONTEXT, self._no_context_reply(message)
+
+        return self.INTENT_RAG, None
+
     def _is_ack_without_intent(self, message: str) -> bool:
         normalized = self._normalize_message(message)
         if not normalized:
@@ -220,9 +318,15 @@ class ChatbotUseCase:
             "genial",
             "perfecto",
             "bueno",
+            "excelente",
         }
         words = normalized.split()
         return len(words) <= 2 and all(word in acks for word in words)
+
+    def _ack_reply(self, message: str) -> str:
+        if self._looks_english(message):
+            return "Great, tell me your query and I'll help you."
+        return "Perfecto. Contame tu consulta y te ayudo."
 
     def _reply_for_repeated_greeting(self, message: str) -> str:
         normalized = self._normalize_message(message)
@@ -234,10 +338,193 @@ class ChatbotUseCase:
         normalized = (role or "").strip().lower()
         return normalized in {"user", "usuario"}
 
+    def _is_assistant_role(self, role: str | None) -> bool:
+        normalized = (role or "").strip().lower()
+        return normalized in {"assistant", "bot", "asistente"}
+
+    def _history_role(self, item: dict) -> str | None:
+        return item.get("role") or item.get("autor")
+
+    def _history_content(self, item: dict) -> str:
+        return (item.get("content") or item.get("contenido") or "").strip()
+
+    def _last_assistant_message(self, history: list[dict]) -> str:
+        for item in reversed(history):
+            if self._is_assistant_role(self._history_role(item)):
+                return self._history_content(item)
+        return ""
+
+    def _is_turnos_menu_message(self, text: str) -> bool:
+        normalized = self._normalize_message(text)
+        return (
+            "sobre turnos puedo ayudarte" in normalized
+            and "decime" in normalized
+            and ("opcion" in normalized or "opción" in normalized)
+        )
+
+    def _parse_turnos_menu_option(self, message: str) -> int | None:
+        normalized = self._normalize_message(message)
+        if normalized in {"1", "2", "3"}:
+            return int(normalized)
+        if normalized in {"opcion 1", "opción 1"}:
+            return 1
+        if normalized in {"opcion 2", "opción 2"}:
+            return 2
+        if normalized in {"opcion 3", "opción 3"}:
+            return 3
+        return None
+
+    def _is_turnos_menu_recap_request(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        recap_phrases = {
+            "cual era esa consulta",
+            "cuál era esa consulta",
+            "cuales eran las opciones",
+            "cuáles eran las opciones",
+            "que opciones habia",
+            "qué opciones había",
+            "recordame las opciones",
+            "recordame",
+            "repeti",
+            "repetí",
+        }
+        return normalized in recap_phrases
+
+    def _turnos_option_reply(self, option: int, message: str) -> str:
+        if option == 1:
+            return (
+                "Para documentación de turno, consultame por ejemplo: "
+                "\"¿Qué documentación necesito para un turno?\"."
+            )
+        if option == 2:
+            return (
+                "Para sacar un turno: ingresá a la pantalla de solicitar turno, completá trámite y legajo "
+                "(si corresponde), y confirmá. Si ya tenés uno activo, no te dejará crear otro."
+            )
+        if option == 3:
+            return (
+                "Para consultar o cancelar tu turno: abrí la vista \"Mi turno\". "
+                "Ahí podés ver estado, personas adelante y usar la opción de cancelar."
+            )
+        return self._turnos_hint_reply(message)
+
+    def _extract_json_object(self, text: str) -> dict | None:
+        candidate = text.strip()
+        if not candidate:
+            return None
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            start = candidate.find("{")
+            end = candidate.rfind("}")
+            if start == -1 or end == -1 or end <= start:
+                return None
+            try:
+                return json.loads(candidate[start : end + 1])
+            except json.JSONDecodeError:
+                return None
+
+    def _route_contextual_followup_with_llm(self, message: str, history: list[dict]) -> tuple[str, str] | None:
+        if not self.enable_context_intent_router:
+            return None
+        if not self.llm_provider.is_available():
+            return None
+
+        last_assistant = self._last_assistant_message(history) or "(none)"
+        last_user = self._last_user_message(history) or "(none)"
+        router_prompt = (
+            "You are an intent router for a UTN/InfoTrack chatbot.\n"
+            "Classify the current user message using the previous conversation.\n"
+            "Return ONLY valid JSON with this schema:\n"
+            "{\"intent\":\"turnos_menu_option|turnos_menu_recap|memory_last_user_message|assistant_identity|none\",\"option\":1|2|3|null}\n"
+            "Rules:\n"
+            "- turnos_menu_option: user answers with 1/2/3 after a turns menu.\n"
+            "- turnos_menu_recap: user asks to repeat menu/options.\n"
+            "- memory_last_user_message: user asks what they said before.\n"
+            "- assistant_identity: user asks your name, who you are, or what you can do.\n"
+            "- none: anything else.\n\n"
+            f"Last assistant message: {last_assistant}\n"
+            f"Last user message: {last_user}\n"
+            f"Current message: {message}\n"
+        )
+
+        try:
+            raw = self.llm_provider.generate(router_prompt)
+        except Exception:
+            return None
+        parsed = self._extract_json_object(raw)
+        if not parsed:
+            return None
+
+        intent = str(parsed.get("intent", "none")).strip().lower()
+        option = parsed.get("option")
+
+        if intent == "turnos_menu_option":
+            try:
+                option_int = int(option)
+            except (TypeError, ValueError):
+                return None
+            if option_int in {1, 2, 3}:
+                return self.INTENT_TURNOS_GENERAL, self._turnos_option_reply(option_int, message)
+            return None
+        if intent == "turnos_menu_recap":
+            return self.INTENT_TURNOS_GENERAL, self._turnos_hint_reply(message)
+        if intent == "memory_last_user_message":
+            return self.INTENT_MEMORY_RECALL, self._memory_recall_reply(history, message)
+        if intent == "assistant_identity":
+            return self.INTENT_ASSISTANT_IDENTITY, self._assistant_identity_reply(message)
+
+        return None
+
+    def _route_turnos_menu_followup_intent(self, message: str, history: list[dict]) -> tuple[str, str] | None:
+        if not history:
+            return None
+
+        last_assistant = self._last_assistant_message(history)
+        if not self._is_turnos_menu_message(last_assistant):
+            return None
+
+        option = self._parse_turnos_menu_option(message)
+        if option is not None:
+            return self.INTENT_TURNOS_GENERAL, self._turnos_option_reply(option, message)
+
+        if self._is_turnos_menu_recap_request(message):
+            return self.INTENT_TURNOS_GENERAL, self._turnos_hint_reply(message)
+
+        return None
+
+    def _last_user_message(self, history: list[dict], current_message: str | None = None) -> str:
+        current_normalized = self._normalize_message(current_message or "")
+        for item in reversed(history):
+            if self._is_user_role(self._history_role(item)):
+                content = self._history_content(item)
+                if not content:
+                    continue
+                # Some clients include the current user message in request history.
+                # Skip it to return the previous meaningful user message.
+                if current_normalized and self._normalize_message(content) == current_normalized:
+                    continue
+                # Ignore short/low-information acknowledgements to recall meaningful context.
+                if self._is_ack_without_intent(content):
+                    continue
+                if content:
+                    return content
+        return ""
+
+    def _memory_recall_reply(self, history: list[dict], message: str) -> str:
+        last = self._last_user_message(history, current_message=message)
+        if last:
+            if self._looks_english(message):
+                return f"Your previous message was: \"{last}\"."
+            return f"Tu mensaje anterior fue: \"{last}\"."
+        if self._looks_english(message):
+            return "I don't have a previous user message in this conversation yet."
+        return "Todavía no tengo un mensaje anterior tuyo en esta conversación."
+
     def _count_user_messages(self, history: list[dict]) -> int:
         count = 0
         for item in history:
-            role = item.get("role") or item.get("autor")
+            role = self._history_role(item)
             if self._is_user_role(role):
                 count += 1
         return count
@@ -249,7 +536,7 @@ class ChatbotUseCase:
         user_count = 0
         start_index = 0
         for idx in range(len(history) - 1, -1, -1):
-            role = history[idx].get("role") or history[idx].get("autor")
+            role = self._history_role(history[idx])
             if self._is_user_role(role):
                 user_count += 1
                 if user_count > max_user_messages:
@@ -279,35 +566,57 @@ class ChatbotUseCase:
         history = self._trim_history_window(history_source, self.max_user_messages)
         has_prior_context = bool(history)
 
-        if has_prior_context and self._is_ack_without_intent(message):
+        turnos_followup_route = self._route_turnos_menu_followup_intent(message=message, history=history)
+        if turnos_followup_route is not None:
+            _, answer = turnos_followup_route
             return {
                 "type": "direct",
                 "conversation_id": conversation_id,
-                "answer": self._domain_scope_reply(message),
+                "answer": answer,
                 "sources": [],
                 "retrieval_ms": 0,
             }
 
-        is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
-        if is_simple and suggested_response:
-            if has_prior_context:
+        pre_route = self._route_pre_retrieval_intent(message=message, has_prior_context=has_prior_context)
+        if pre_route is not None:
+            _, answer = pre_route
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": answer,
+                "sources": [],
+                "retrieval_ms": 0,
+            }
+
+        identity_candidate = self._is_identity_meta_candidate(message)
+        should_use_llm_router = has_prior_context or identity_candidate
+        if should_use_llm_router:
+            llm_context_route = self._route_contextual_followup_with_llm(message=message, history=history)
+            if llm_context_route is not None:
+                _, answer = llm_context_route
                 return {
                     "type": "direct",
                     "conversation_id": conversation_id,
-                    "answer": self._reply_for_repeated_greeting(message),
+                    "answer": answer,
+                    "sources": [],
+                    "retrieval_ms": 0,
+                }
+            if identity_candidate:
+                return {
+                    "type": "direct",
+                    "conversation_id": conversation_id,
+                    "answer": self._assistant_identity_reply(message),
                     "sources": [],
                     "retrieval_ms": 0,
                 }
 
-            return {
-                "type": "direct",
-                "conversation_id": conversation_id,
-                "answer": suggested_response,
-                "sources": [],
-                "retrieval_ms": 0,
-            }
-
-        history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
+        history_text = "\n".join(
+            [
+                f"{(self._history_role(item) or 'unknown')}: {self._history_content(item)}"
+                for item in history
+                if self._history_content(item)
+            ]
+        )
 
         start_retrieval = perf_counter()
         context = self.vector_store.query(
@@ -324,29 +633,19 @@ class ChatbotUseCase:
                 sources.append(str(source_id))
         sources = list(dict.fromkeys(sources))
 
-        if not context:
-            if self._is_out_of_scope_query(message):
-                answer = self._domain_scope_reply(message)
-            else:
-                answer = self._no_context_reply(message)
-            return {
-                "type": "direct",
-                "conversation_id": conversation_id,
-                "answer": answer,
-                "sources": [],
-                "retrieval_ms": retrieval_ms,
-            }
-
         best_relevance = self._best_vector_relevance(context)
-        if best_relevance is not None and best_relevance < self.min_vector_relevance:
-            if self._is_out_of_scope_query(message):
-                answer = self._domain_scope_reply(message)
-            else:
-                answer = self._no_context_reply(message)
+        post_intent, post_answer = self._route_post_retrieval_intent(
+            message=message,
+            context=context,
+            best_relevance=best_relevance,
+            has_prior_context=has_prior_context,
+        )
+
+        if post_intent != self.INTENT_RAG:
             return {
                 "type": "direct",
                 "conversation_id": conversation_id,
-                "answer": answer,
+                "answer": post_answer,
                 "sources": [],
                 "retrieval_ms": retrieval_ms,
             }
