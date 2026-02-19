@@ -91,6 +91,11 @@ class ChatbotUseCase:
             "Lucas Depetris, Daniela Diaz, Emanuel Haro, Maribel Masucci y Fabian Cobos.\n"
             "Si llegaste hasta acá, ojalá este mensaje te recuerde que todo valió la pena. ✨"
         )
+        self.easter_egg_hint_reply = (
+            "🕵️‍♂️ Acertijo: hubo un equipo que arrancó haciendo videojuegos de lengua de señas 🎮🤟\n"
+            "y después evolucionó a construir InfoTrack entre commits, café y cero sueño ☕💻.\n"
+            "Si querés desbloquear el easter egg, nombrá a esa empresa/compañía/equipo de forma exacta 😉"
+        )
 
     def _normalize_message(self, message: str) -> str:
         normalized = message.lower().strip()
@@ -186,6 +191,16 @@ class ChatbotUseCase:
     def _is_ludem_easter_egg_trigger(self, message: str) -> bool:
         normalized = self._normalize_message(message)
         return normalized in {"ludem software", "ludemco"}
+
+    def _is_ludem_easter_egg_hint_request(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        has_core_trigger = "easter egg" in normalized or "acertijo" in normalized
+        has_team_context = any(
+            word in normalized
+            for word in {"empresa", "compania", "compañia", "equipo", "videojuegos", "realidad virtual"}
+        )
+        has_ludem_context = "ludem" in normalized
+        return has_core_trigger or (has_ludem_context and has_team_context)
 
     def _has_domain_signal(self, message: str) -> bool:
         normalized = self._normalize_message(message)
@@ -325,6 +340,8 @@ class ChatbotUseCase:
     def _route_pre_retrieval_intent(self, message: str, has_prior_context: bool) -> tuple[str, str] | None:
         if self._is_ludem_easter_egg_trigger(message):
             return self.INTENT_EASTER_EGG, self.easter_egg_ludem_reply
+        if self._is_ludem_easter_egg_hint_request(message):
+            return self.INTENT_EASTER_EGG, self.easter_egg_hint_reply
 
         if has_prior_context and self._is_ack_without_intent(message):
             return self.INTENT_ACK_NO_INTENT, self._ack_reply(message)

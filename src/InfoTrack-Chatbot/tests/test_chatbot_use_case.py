@@ -300,6 +300,20 @@ def test_ludem_easter_egg_triggers_only_on_exact_match():
     assert regular["answer"] != result["answer"]
 
 
+def test_ludem_easter_egg_hint_returns_riddle_for_team_company_queries():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message(
+        "Dame una pista del easter egg de la empresa o equipo",
+        "test-conv-18d",
+    )
+
+    assert result["conversation_id"] == "test-conv-18d"
+    assert "acertijo" in result["answer"].lower()
+    assert "empresa" in result["answer"].lower() or "compañía" in result["answer"].lower()
+    assert "equipo de forma exacta" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
 def test_ack_with_prior_context_returns_ack_reply_not_domain_scope():
     use_case = create_chatbot_use_case()
     existing_history = [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "ok"}]
