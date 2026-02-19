@@ -16,9 +16,14 @@ public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
         _fx = fx;
     }
 
-    private static async Task<TurnoCreado> CreateTurnoAsync(HttpClient client, double legajo, int idTramite)
+    private static async Task<TurnoCreado> CreateTurnoAsync(HttpClient client, double legajo, int idTramite, string? deviceId = null)
     {
-        var body = JsonSerializer.Serialize(new { Legajo = legajo, IdTramite = idTramite });
+        var body = JsonSerializer.Serialize(new
+        {
+            Legajo = legajo,
+            IdTramite = idTramite,
+            DeviceId = deviceId ?? $"test-device-{Guid.NewGuid():N}",
+        });
         using var resp = await client.PostAsync("/api/Fila/AgregarTurnoAFila", new StringContent(body, Encoding.UTF8, "application/json"));
         resp.EnsureSuccessStatusCode();
 
