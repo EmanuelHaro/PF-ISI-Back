@@ -108,6 +108,7 @@ namespace InfoTrack.Presentacion.Controllers
         }
 
         [HttpPut("{numTurno}/cancelar")]
+        [Authorize]
         public async Task<IActionResult> CancelarTurno(int numTurno)
         {
             try
@@ -151,6 +152,7 @@ namespace InfoTrack.Presentacion.Controllers
         }
 
         [HttpGet("ObtenerCantidadDePersonasAdelante")]
+        [Authorize]
         public async Task<IActionResult> CantidadPersonasAdelante(int idTurno)
         {
             try
@@ -184,6 +186,7 @@ namespace InfoTrack.Presentacion.Controllers
         }
 
         [HttpGet("ObtenerEstadoTurno")]
+        [Authorize]
         public async Task<IActionResult> ObtenerEstadoTurno(int idTurno)
         {
             try
