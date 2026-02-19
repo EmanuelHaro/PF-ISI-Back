@@ -18,6 +18,14 @@ class ChatbotUseCase:
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
         self.max_user_messages = int(os.getenv("CHAT_MAX_USER_MESSAGES", "30"))
+        self.domain_scope_reply_es = (
+            "Solo puedo responder consultas de UTN-FRT e InfoTrack basadas en las FAQs y documentos disponibles. "
+            "Preguntame por un trámite, requisito o turno."
+        )
+        self.domain_scope_reply_en = (
+            "I can only answer UTN-FRT and InfoTrack questions based on the available FAQs and documents. "
+            "Ask me about a procedure, requirement, or queue/turn status."
+        )
 
     def _normalize_message(self, message: str) -> str:
         normalized = message.lower().strip()
@@ -78,6 +86,51 @@ class ChatbotUseCase:
         
         return False, None
 
+    def _looks_english(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        english_markers = {
+            "hello",
+            "hi",
+            "hey",
+            "please",
+            "book",
+            "library",
+            "chapter",
+            "summary",
+            "what",
+            "how",
+            "where",
+            "can",
+            "you",
+        }
+        words = set(normalized.split())
+        return len(words.intersection(english_markers)) > 0
+
+    def _domain_scope_reply(self, message: str) -> str:
+        return self.domain_scope_reply_en if self._looks_english(message) else self.domain_scope_reply_es
+
+    def _is_ack_without_intent(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        if not normalized:
+            return True
+        acks = {
+            "ok",
+            "oki",
+            "dale",
+            "gracias",
+            "wow",
+            "si",
+            "sí",
+            "no",
+            "nada",
+            "a",
+            "genial",
+            "perfecto",
+            "bueno",
+        }
+        words = normalized.split()
+        return len(words) <= 2 and all(word in acks for word in words)
+
     def _reply_for_repeated_greeting(self, message: str) -> str:
         normalized = self._normalize_message(message)
         if normalized.startswith("hello") or normalized.startswith("hi") or normalized.startswith("hey"):
@@ -133,6 +186,15 @@ class ChatbotUseCase:
         history = self._trim_history_window(history_source, self.max_user_messages)
         has_prior_context = bool(history)
 
+        if has_prior_context and self._is_ack_without_intent(message):
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": self._domain_scope_reply(message),
+                "sources": [],
+                "retrieval_ms": 0,
+            }
+
         is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
         if is_simple and suggested_response:
             if has_prior_context:
@@ -168,6 +230,15 @@ class ChatbotUseCase:
             if source_id is not None:
                 sources.append(str(source_id))
         sources = list(dict.fromkeys(sources))
+
+        if not context:
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": self._domain_scope_reply(message),
+                "sources": [],
+                "retrieval_ms": retrieval_ms,
+            }
 
         question_with_history = message
         if history_text:
