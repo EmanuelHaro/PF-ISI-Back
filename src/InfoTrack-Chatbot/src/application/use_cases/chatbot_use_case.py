@@ -40,6 +40,7 @@ class ChatbotUseCase:
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
         self.max_user_messages = int(os.getenv("CHAT_MAX_USER_MESSAGES", "30"))
+        self.retrieve_top_k = max(1, int(os.getenv("CHAT_RETRIEVE_TOP_K", "5")))
         self.min_vector_relevance = float(os.getenv("CHAT_MIN_VECTOR_RELEVANCE", "0.35"))
         self.enable_context_intent_router = os.getenv("CHAT_ENABLE_CONTEXT_INTENT_ROUTER", "true").strip().lower() in {"1", "true", "yes", "on"}
         self.enable_retrieval_query_rewrite = os.getenv("CHAT_ENABLE_RETRIEVAL_QUERY_REWRITE", "true").strip().lower() in {"1", "true", "yes", "on"}
@@ -816,7 +817,7 @@ class ChatbotUseCase:
             start_retrieval = perf_counter()
             context = self.vector_store.query(
                 query=retrieval_query or message,
-                retrieve_quantity=3,
+                retrieve_quantity=self.retrieve_top_k,
                 metadata_filter={"type": "faq"},
             )
             retrieval_ms = int((perf_counter() - start_retrieval) * 1000)
