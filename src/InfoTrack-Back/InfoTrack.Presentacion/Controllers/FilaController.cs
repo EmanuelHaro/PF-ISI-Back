@@ -28,7 +28,7 @@ namespace InfoTrack.Presentacion.Controllers
             {
                 if (string.IsNullOrWhiteSpace(request.DeviceId))
                 {
-                    return BadRequestProblem("DeviceId es requerido.");
+                    return BadRequestProblem("No se pudo validar la solicitud. Recargá la página e intentá nuevamente.");
                 }
 
                 var respuesta = await _filaServicio.AgregarTurnoAFila(request.Legajo, request.IdTramite, request.DeviceId);
