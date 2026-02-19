@@ -5,6 +5,10 @@ class FakeLLMProvider:
     def generate(self, prompt: str) -> str:
         return "Mocked response"
 
+    def stream(self, prompt: str):
+        yield "Mocked "
+        yield "response"
+
     def is_available(self) -> bool:
         return True
 

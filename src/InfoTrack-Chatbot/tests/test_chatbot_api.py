@@ -24,6 +24,9 @@ class FakeLogger:
 
 
 class FakeChatbotUseCase:
+    def __init__(self):
+        self.persisted = []
+
     def create_conversation(self) -> str:
         return "conv-new"
 
@@ -69,6 +72,29 @@ class FakeChatbotUseCase:
 
     def is_retrieval_available(self) -> bool:
         return True
+
+    def prepare_chat_completion(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+        request_history: list[dict] | None = None,
+    ) -> dict:
+        resolved_id = conversation_id or "conv-1"
+        return {
+            "type": "llm",
+            "conversation_id": resolved_id,
+            "prompt": f"prompt:{message}",
+            "sources": ["faq-1"],
+            "retrieval_ms": 4,
+        }
+
+    def stream_completion(self, prompt: str):
+        del prompt
+        yield "echo:"
+        yield "hola stream"
+
+    def persist_exchange(self, conversation_id: str, message: str, answer: str):
+        self.persisted.append((conversation_id, message, answer))
 
 
 class FakeChatbotUnavailableUseCase(FakeChatbotUseCase):

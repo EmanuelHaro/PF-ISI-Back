@@ -1,5 +1,6 @@
 from langchain_ollama.llms import OllamaLLM
 from ollama import Client
+from typing import Iterator
 
 
 class OllamaLLMProvider:
@@ -16,6 +17,12 @@ class OllamaLLMProvider:
     def generate(self, prompt: str) -> str:
         model = self._get_model()
         return model.invoke(prompt)
+
+    def stream(self, prompt: str) -> Iterator[str]:
+        model = self._get_model()
+        for chunk in model.stream(prompt):
+            if chunk:
+                yield chunk
 
     def is_available(self) -> bool:
         try:
