@@ -1,5 +1,7 @@
 from uuid import uuid4
 from time import perf_counter
+import re
+import os
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -16,47 +18,133 @@ class ChatbotUseCase:
         self.vector_store = vector_store
         self.chat_history_store = chat_history_store
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
+        self.max_user_messages = int(os.getenv("CHAT_MAX_USER_MESSAGES", "30"))
+
+    def _normalize_message(self, message: str) -> str:
+        normalized = message.lower().strip()
+        normalized = re.sub(r"\s+", " ", normalized)
+        # Keep alphanumerics and spanish accents; normalize punctuation as spaces.
+        normalized = re.sub(r"[^a-z0-9áéíóúüñ\s]", " ", normalized)
+        normalized = re.sub(r"\s+", " ", normalized).strip()
+        return normalized
 
     def _is_simple_greeting_or_language_question(self, message: str) -> tuple[bool, str | None]:
         """
         Detect simple greetings or language preference questions.
         Returns (is_simple, suggested_response)
         """
-        message_lower = message.lower().strip()
+        message_lower = self._normalize_message(message)
         
         # Common responses
-        hi_response = "Hi there! I can help you in English. What would you like to know about university proceedings or InfoTrack? 😊"
         english_only_response = "No problem! I'll respond in English. How can I assist you? 😊"
         
-        # English greetings/language questions - check if message starts with these or is exactly these
-        if message_lower.startswith("hello"):
+        greeting_tokens_en = {"hello", "hi", "hey"}
+        greeting_tokens_es = {
+            "hola",
+            "buenos dias",
+            "buenos días",
+            "buenas tardes",
+            "buenas noches",
+            "buen dia",
+            "buen día",
+        }
+        words = message_lower.split()
+        first_two_words = " ".join(words[:2]) if words else ""
+
+        # English greetings only when message is greeting-only or very short (avoid hijacking intent)
+        if message_lower in greeting_tokens_en or (words and words[0] in greeting_tokens_en and len(words) <= 2):
             return True, "Hello! I can help you in English. How can I assist you today? I'm here to answer questions about university proceedings and the InfoTrack platform. 😊"
-        if message_lower.startswith("hi ") or message_lower == "hi" or message_lower == "hi!":
-            return True, hi_response
+
         if "i speak english" in message_lower or "i speak only english" in message_lower:
             return True, "Great! I can communicate in English. How can I help you today? 😊"
         if "do you speak english" in message_lower:
             return True, "Yes, I do! I can help you in English. What would you like to know? 😊"
         if "english only" in message_lower or "speak only english" in message_lower:
             return True, english_only_response
-        
-        # Spanish greetings - check if message starts with these
-        if message_lower.startswith("hola"):
-            return True, "¡Hola! ¿En qué puedo ayudarte hoy? Estoy aquí para responder preguntas sobre trámites universitarios y la plataforma InfoTrack. 😊"
-        if message_lower.startswith("buenos días") or message_lower.startswith("buenos dias"):
+
+        # Spanish greetings only when greeting-only or very short.
+        if message_lower.startswith("buenos dias") or message_lower.startswith("buenos días"):
             return True, "¡Buenos días! ¿Cómo puedo ayudarte? 😊"
         if message_lower.startswith("buenas tardes"):
             return True, "¡Buenas tardes! ¿En qué puedo asistirte? 😊"
+        if message_lower.startswith("buenas noches"):
+            return True, "¡Buenas noches! ¿En qué puedo ayudarte? 😊"
+
+        if (
+            message_lower in greeting_tokens_es
+            or (first_two_words in {"buenos dias", "buenos días", "buenas tardes", "buenas noches"} and len(words) <= 3)
+            or (words and words[0] == "hola" and len(words) <= 2)
+        ):
+            return True, "¡Hola! ¿En qué puedo ayudarte hoy? Estoy aquí para responder preguntas sobre trámites universitarios y la plataforma InfoTrack. 😊"
         
         return False, None
 
-    def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
+    def _reply_for_repeated_greeting(self, message: str) -> str:
+        normalized = self._normalize_message(message)
+        if normalized.startswith("hello") or normalized.startswith("hi") or normalized.startswith("hey"):
+            return "Great, I'm here to help. Tell me your question and we can continue."
+        return "Perfecto, ya te estoy leyendo. Contame tu consulta y te ayudo."
+
+    def _is_user_role(self, role: str | None) -> bool:
+        normalized = (role or "").strip().lower()
+        return normalized in {"user", "usuario"}
+
+    def _count_user_messages(self, history: list[dict]) -> int:
+        count = 0
+        for item in history:
+            role = item.get("role") or item.get("autor")
+            if self._is_user_role(role):
+                count += 1
+        return count
+
+    def _trim_history_window(self, history: list[dict], max_user_messages: int) -> list[dict]:
+        if not history:
+            return []
+
+        user_count = 0
+        start_index = 0
+        for idx in range(len(history) - 1, -1, -1):
+            role = history[idx].get("role") or history[idx].get("autor")
+            if self._is_user_role(role):
+                user_count += 1
+                if user_count > max_user_messages:
+                    start_index = idx + 1
+                    break
+
+        return history[start_index:]
+
+    def answer_message(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+        request_history: list[dict] | None = None,
+    ) -> dict:
         start_total = perf_counter()
         conversation_id = conversation_id or self.create_conversation()
+        history_limit = max(10, (self.max_user_messages * 2) + 1)
+        persisted_history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=history_limit, offset=0)
+        history_source = request_history if request_history else persisted_history
+        history = self._trim_history_window(history_source, self.max_user_messages)
+        has_prior_context = bool(history)
         
         # Check for simple greetings/language questions
         is_simple, suggested_response = self._is_simple_greeting_or_language_question(message)
         if is_simple and suggested_response:
+            if has_prior_context:
+                follow_up = self._reply_for_repeated_greeting(message)
+                self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
+                self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=follow_up)
+
+                latency_ms = int((perf_counter() - start_total) * 1000)
+                return {
+                    "conversation_id": conversation_id,
+                    "answer": follow_up,
+                    "sources": [],
+                    "latency_ms": latency_ms,
+                    "retrieval_ms": 0,
+                    "inference_ms": 0,
+                }
+
             self.chat_history_store.add_message(conversation_id=conversation_id, role="user", content=message)
             self.chat_history_store.add_message(conversation_id=conversation_id, role="assistant", content=suggested_response)
             
@@ -71,7 +159,6 @@ class ChatbotUseCase:
             }
         
         # Continue with normal flow
-        history = self.chat_history_store.get_messages(conversation_id=conversation_id, limit=10, offset=0)
         history_text = "\n".join([f"{item['role']}: {item['content']}" for item in history])
 
         start_retrieval = perf_counter()

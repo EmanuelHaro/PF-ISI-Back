@@ -15,7 +15,12 @@ def _is_provider_unavailable(error: Exception) -> bool:
     return "Failed to connect to Ollama" in str(error)
 
 def _build_chat_response(request: ChatRequest, use_case: ChatbotUseCase) -> dict:
-    return use_case.answer_message(request.mensaje, conversation_id=request.conversation_id)
+    request_history = [{"role": msg.autor, "content": msg.contenido} for msg in request.historial]
+    return use_case.answer_message(
+        request.mensaje,
+        conversation_id=request.conversation_id,
+        request_history=request_history,
+    )
 
 
 def _to_chat_response_payload(request: ChatRequest, chat_result: dict) -> dict:

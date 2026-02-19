@@ -27,7 +27,12 @@ class FakeChatbotUseCase:
     def create_conversation(self) -> str:
         return "conv-new"
 
-    def answer_message(self, message: str, conversation_id: str | None = None) -> dict:
+    def answer_message(
+        self,
+        message: str,
+        conversation_id: str | None = None,
+        request_history: list[dict] | None = None,
+    ) -> dict:
         return {
             "conversation_id": conversation_id or "conv-1",
             "answer": f"echo:{message}",
