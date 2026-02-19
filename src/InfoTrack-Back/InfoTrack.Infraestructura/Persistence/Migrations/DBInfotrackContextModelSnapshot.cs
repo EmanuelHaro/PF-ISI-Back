@@ -84,6 +84,45 @@ namespace InfoTrack.Infraestructura.Persistence.Migrations
                     b.ToTable("Notificacion", (string)null);
                 });
 
+            modelBuilder.Entity("InfoTrack.Infraestructura.Persistence.Entities.RefreshTokenDTO", b =>
+                {
+                    b.Property<int>("IdRefreshToken")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdRefreshToken"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("IdRefreshToken");
+
+                    b.HasIndex("IdUsuario");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("RefreshToken", (string)null);
+                });
+
             modelBuilder.Entity("InfoTrack.Infraestructura.Persistence.Entities.TramiteDTO", b =>
                 {
                     b.Property<int>("IdTramite")
@@ -194,6 +233,17 @@ namespace InfoTrack.Infraestructura.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Turno");
+                });
+
+            modelBuilder.Entity("InfoTrack.Infraestructura.Persistence.Entities.RefreshTokenDTO", b =>
+                {
+                    b.HasOne("InfoTrack.Infraestructura.Persistence.Entities.UsuarioDTO", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("InfoTrack.Infraestructura.Persistence.Entities.TurnoDTO", b =>

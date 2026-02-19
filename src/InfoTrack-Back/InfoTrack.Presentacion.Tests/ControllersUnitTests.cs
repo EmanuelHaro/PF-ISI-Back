@@ -7,8 +7,6 @@ using InfoTrack.Server.Controllers;
 using InfoTrack.Services.Contrato;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace InfoTrack.Presentacion.Tests;
@@ -35,27 +33,26 @@ public class ControllersUnitTests
 
     private sealed class FakeJwtOk : IJwtService
     {
-        public Task<string> LogIn(Usuario request) => Task.FromResult("token-123");
+        public Task<AuthTokens> LogIn(Usuario request) => Task.FromResult(new AuthTokens
+        {
+            AccessToken = "token-123",
+            RefreshToken = "refresh-123",
+        });
+        public Task<AuthTokens?> Refresh(string refreshToken) => Task.FromResult<AuthTokens?>(new AuthTokens
+        {
+            AccessToken = "token-456",
+            RefreshToken = "refresh-456",
+        });
+        public Task<bool> Logout(string username) => Task.FromResult(true);
         public Task<bool> ValidarToken(string token) => Task.FromResult(true);
     }
 
     private sealed class FakeJwtFail : IJwtService
     {
-        public Task<string> LogIn(Usuario request) => Task.FromResult("");
+        public Task<AuthTokens> LogIn(Usuario request) => throw new System.Exception("invalid credentials");
+        public Task<AuthTokens?> Refresh(string refreshToken) => Task.FromResult<AuthTokens?>(null);
+        public Task<bool> Logout(string username) => Task.FromResult(false);
         public Task<bool> ValidarToken(string token) => Task.FromResult(false);
-    }
-
-    private sealed class FakeEnv : IHostEnvironment
-    {
-        public FakeEnv(bool isDev)
-        {
-            EnvironmentName = isDev ? Environments.Development : Environments.Production;
-        }
-
-        public string EnvironmentName { get; set; }
-        public string ApplicationName { get; set; } = "tests";
-        public string ContentRootPath { get; set; } = ".";
-        public IFileProvider ContentRootFileProvider { get; set; } = default!;
     }
 
     [Fact]
@@ -78,55 +75,55 @@ public class ControllersUnitTests
     [Fact]
     public async Task AutenticacionController_Login_Returns400_OnInvalidBody()
     {
-        var controller = new AutenticacionController(new FakeJwtOk(), new FakeEnv(isDev: true));
+        var controller = new AutenticacionController(new FakeJwtOk());
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         var res = await controller.LogIn(new Usuario { User = "", Password = "" });
-        var obj = Assert.IsType<ObjectResult>(res);
+        var obj = Assert.IsAssignableFrom<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status400BadRequest, obj.StatusCode);
     }
 
     [Fact]
     public async Task AutenticacionController_Login_Returns200_OnToken()
     {
-        var controller = new AutenticacionController(new FakeJwtOk(), new FakeEnv(isDev: true));
+        var controller = new AutenticacionController(new FakeJwtOk());
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         var res = await controller.LogIn(new Usuario { User = TestCredentials.AdminUser, Password = TestCredentials.AdminPassword });
-        var obj = Assert.IsType<ObjectResult>(res);
+        var obj = Assert.IsAssignableFrom<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status200OK, obj.StatusCode);
     }
 
     [Fact]
     public async Task AutenticacionController_Login_Returns401_OnEmptyToken()
     {
-        var controller = new AutenticacionController(new FakeJwtFail(), new FakeEnv(isDev: false));
+        var controller = new AutenticacionController(new FakeJwtFail());
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         var res = await controller.LogIn(new Usuario { User = TestCredentials.AdminUser, Password = "bad" });
-        var obj = Assert.IsType<ObjectResult>(res);
+        var obj = Assert.IsAssignableFrom<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status401Unauthorized, obj.StatusCode);
     }
 
     [Fact]
     public async Task AutenticacionController_ValidarToken_Returns200_WhenValid()
     {
-        var controller = new AutenticacionController(new FakeJwtOk(), new FakeEnv(isDev: true));
+        var controller = new AutenticacionController(new FakeJwtOk());
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         var res = await controller.ValidarToken("token");
-        var obj = Assert.IsType<ObjectResult>(res);
+        var obj = Assert.IsAssignableFrom<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status200OK, obj.StatusCode);
     }
 
     [Fact]
     public async Task AutenticacionController_ValidarToken_Returns401_WhenInvalid()
     {
-        var controller = new AutenticacionController(new FakeJwtFail(), new FakeEnv(isDev: true));
+        var controller = new AutenticacionController(new FakeJwtFail());
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
 
         var res = await controller.ValidarToken("token");
-        var obj = Assert.IsType<ObjectResult>(res);
+        var obj = Assert.IsAssignableFrom<ObjectResult>(res);
         Assert.Equal(StatusCodes.Status401Unauthorized, obj.StatusCode);
     }
 }

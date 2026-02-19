@@ -1,113 +1,112 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-
-using System.Security.Claims;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Text;
-
-using InfoTrack.Dominio.Models;
-using InfoTrack.Services.Contrato;
-using InfoTrack.Dominio;
-using System.Numerics;
 using InfoTrack.Aplicacion.Contrato;
-using System.Security.Cryptography;
-using Microsoft.Extensions.Hosting;
+using InfoTrack.Dominio.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
-namespace InfoTrack.Presentacion.Controllers
+namespace InfoTrack.Presentacion.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class AutenticacionController : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class AutenticacionController : ControllerBase
+    private readonly IJwtService _jwtServicio;
+
+    public AutenticacionController(IJwtService jwtService)
     {
-        private readonly IJwtService _jwtServicio;
-        private readonly IHostEnvironment _env;
-
-        public AutenticacionController(IJwtService jwtService, IHostEnvironment env)
-        {
-            _jwtServicio = jwtService;
-            _env = env;
-        }
-
-
-        [HttpPost]
-        [Route("LogIn")]
-        public async Task<ActionResult> LogIn([FromBody] Usuario request)
-        {
-            var responseApi = new ResponseAPI<bool>();
-            try
-            {
-                if (request == null || string.IsNullOrWhiteSpace(request.User) || string.IsNullOrWhiteSpace(request.Password))
-                {
-                    return StatusCode(StatusCodes.Status400BadRequest, new { error = "Body invalido: se requiere User y Password." });
-                }
-
-                var token = await _jwtServicio.LogIn(request);
-
-                if (token != "")
-                {
-                    responseApi.EsCorrecto = true;
-                    //responseApi.Valor = token;
-                    return StatusCode(StatusCodes.Status200OK, new { token = token });
-                }
-                else
-                {
-                    responseApi.EsCorrecto = false;
-                    responseApi.Mensaje = "key no generada";
-                    return StatusCode(StatusCodes.Status401Unauthorized,
-                        _env.IsDevelopment()
-                            ? new { token = " ", error = responseApi.Mensaje }
-                            : new { token = " " });
-                }
-            }
-            catch (Exception ex)
-            {
-                responseApi.EsCorrecto = false;
-                responseApi.Mensaje = ex.Message;
-                return StatusCode(StatusCodes.Status401Unauthorized,
-                    _env.IsDevelopment()
-                        ? new { token = " ", error = responseApi.Mensaje }
-                        : new { token = " " });
-            }
-
-
-        }
-        [HttpPost]
-        [Route("ValidarToken")]
-        public async Task<ActionResult> ValidarToken([FromBody] string token)
-        {
-            var responseApi = new ResponseAPI<bool>();
-            try
-            {
-                var isValid = await _jwtServicio.ValidarToken(token);
-
-                if (isValid)
-                {
-                    responseApi.EsCorrecto = true;
-                    return StatusCode(StatusCodes.Status200OK, new { valid = true });
-                }
-                else
-                {
-                    responseApi.EsCorrecto = false;
-                    responseApi.Mensaje = "Token no válido";
-                    return StatusCode(StatusCodes.Status401Unauthorized, new { valid = false });
-                }
-            }
-            catch (Exception ex)
-            {
-                responseApi.EsCorrecto = false;
-                responseApi.Mensaje = ex.Message;
-            }
-
-            return StatusCode(StatusCodes.Status401Unauthorized, new { valid = false });
-        }
-
-        
-
-
-
-
-
-
+        _jwtServicio = jwtService;
     }
+
+    [HttpPost("LogIn")]
+    public async Task<IActionResult> LogIn([FromBody] Usuario request)
+    {
+        try
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.User) || string.IsNullOrWhiteSpace(request.Password))
+            {
+                return BadRequestProblem("Body inválido: se requiere User y Password.", "AUTH_INVALID_BODY");
+            }
+
+            var tokens = await _jwtServicio.LogIn(request);
+            return Ok(new { token = tokens.AccessToken, refreshToken = tokens.RefreshToken });
+        }
+        catch
+        {
+            return UnauthorizedProblem("Credenciales inválidas.", "AUTH_INVALID_CREDENTIALS");
+        }
+    }
+
+    [HttpPost("Refresh")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            return BadRequestProblem("RefreshToken es requerido.", "AUTH_REFRESH_REQUIRED");
+        }
+
+        var tokens = await _jwtServicio.Refresh(request.RefreshToken);
+        if (tokens == null)
+        {
+            return UnauthorizedProblem("Refresh token inválido o expirado.", "AUTH_REFRESH_INVALID");
+        }
+
+        return Ok(new { token = tokens.AccessToken, refreshToken = tokens.RefreshToken });
+    }
+
+    [Authorize]
+    [HttpPost("Logout")]
+    public async Task<IActionResult> Logout()
+    {
+        var username = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return UnauthorizedProblem("Usuario no autenticado.", "AUTH_LOGOUT_UNAUTHORIZED");
+        }
+
+        await _jwtServicio.Logout(username);
+        return Ok(new { ok = true });
+    }
+
+    [HttpPost("ValidarToken")]
+    public async Task<IActionResult> ValidarToken([FromBody] string token)
+    {
+        var isValid = await _jwtServicio.ValidarToken(token);
+        if (!isValid)
+        {
+            return Unauthorized(new { valid = false });
+        }
+
+        return Ok(new { valid = true });
+    }
+
+    private IActionResult BadRequestProblem(string detail, string errorCode)
+    {
+        var problem = new ProblemDetails
+        {
+            Title = "Bad Request",
+            Detail = detail,
+            Status = StatusCodes.Status400BadRequest,
+            Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1",
+        };
+        problem.Extensions["errorCode"] = errorCode;
+        return BadRequest(problem);
+    }
+
+    private IActionResult UnauthorizedProblem(string detail, string errorCode)
+    {
+        var problem = new ProblemDetails
+        {
+            Title = "Unauthorized",
+            Detail = detail,
+            Status = StatusCodes.Status401Unauthorized,
+            Type = "https://tools.ietf.org/html/rfc7235#section-3.1",
+        };
+        problem.Extensions["errorCode"] = errorCode;
+        return Unauthorized(problem);
+    }
+}
+
+public record RefreshRequest
+{
+    public string? RefreshToken { get; init; }
 }
