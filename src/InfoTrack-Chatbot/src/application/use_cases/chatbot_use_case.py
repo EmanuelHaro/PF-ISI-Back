@@ -868,6 +868,16 @@ class ChatbotUseCase:
                 metadata_filter={"type": "faq"},
             )
             retrieval_ms = int((perf_counter() - start_retrieval) * 1000)
+        else:
+            # If router selected direct response, still probe retrieval using raw user message.
+            # This avoids query rewriting but allows matching short/ambiguous mentions in FAQ vectors.
+            start_retrieval = perf_counter()
+            context = self.vector_store.query(
+                query=message,
+                retrieve_quantity=self.retrieve_top_k,
+                metadata_filter={"type": "faq"},
+            )
+            retrieval_ms = int((perf_counter() - start_retrieval) * 1000)
 
         sources = []
         for item in context:
@@ -876,23 +886,22 @@ class ChatbotUseCase:
                 sources.append(str(source_id))
         sources = list(dict.fromkeys(sources))
 
-        if decision.action == "retrieve":
-            best_relevance = self._best_vector_relevance(context)
-            post_intent, post_answer = self._route_post_retrieval_intent(
-                message=message,
-                context=context,
-                best_relevance=best_relevance,
-                has_prior_context=has_prior_context,
-            )
+        best_relevance = self._best_vector_relevance(context)
+        post_intent, post_answer = self._route_post_retrieval_intent(
+            message=message,
+            context=context,
+            best_relevance=best_relevance,
+            has_prior_context=has_prior_context,
+        )
 
-            if post_intent != self.INTENT_RAG:
-                return {
-                    "type": "direct",
-                    "conversation_id": conversation_id,
-                    "answer": post_answer,
-                    "sources": [],
-                    "retrieval_ms": retrieval_ms,
-                }
+        if post_intent != self.INTENT_RAG:
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": post_answer,
+                "sources": [],
+                "retrieval_ms": retrieval_ms,
+            }
 
         question_with_history = message
         if history_text:

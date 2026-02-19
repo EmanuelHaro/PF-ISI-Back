@@ -419,13 +419,13 @@ def test_followup_rewrites_retrieval_query_using_history():
     assert result["inference_ms"] >= 0
 
 
-def test_router_can_skip_retrieval_for_direct_response():
+def test_router_direct_path_probes_retrieval_with_raw_message():
     use_case = create_chatbot_use_case()
 
     result = use_case.answer_message("Como estas?", "test-conv-23")
 
     assert result["conversation_id"] == "test-conv-23"
-    assert use_case._test_vector_store.last_query is None
+    assert use_case._test_vector_store.last_query == "Como estas?"
     assert result["inference_ms"] >= 0
 
 
