@@ -1,6 +1,15 @@
-from fastapi import APIRouter, HTTPException, Depends
+from collections import defaultdict, deque
+from datetime import date
+from threading import Lock
+import os
+
+from fastapi import APIRouter, HTTPException, Depends, Request
 from fastapi.responses import StreamingResponse
-from starlette.status import HTTP_503_SERVICE_UNAVAILABLE
+from starlette.status import (
+    HTTP_400_BAD_REQUEST,
+    HTTP_429_TOO_MANY_REQUESTS,
+    HTTP_503_SERVICE_UNAVAILABLE,
+)
 
 from time import perf_counter
 from application.streaming.sse import format_sse_event
@@ -10,10 +19,71 @@ from schemas.chatbot import ChatRequest, ChatResponse, ConversationResponse, Que
 from services.logging_service import LoggingService, get_logging_service
 
 chatbot_router = APIRouter(prefix="/chatbot")
+RATE_LIMIT_WINDOW_SECONDS = max(1, int(os.getenv("CHAT_RATE_LIMIT_WINDOW_SECONDS", "60")))
+RATE_LIMIT_MAX_REQUESTS = max(1, int(os.getenv("CHAT_RATE_LIMIT_MAX_REQUESTS", "15")))
+DAILY_MAX_REQUESTS = max(1, int(os.getenv("CHAT_DAILY_MAX_REQUESTS", "3000")))
+MAX_MESSAGE_CHARS = max(1, int(os.getenv("CHAT_MAX_MESSAGE_CHARS", "500")))
+MAX_HISTORY_MESSAGES = max(0, int(os.getenv("CHAT_MAX_HISTORY_MESSAGES", "20")))
+
+_rate_limit_store: dict[str, deque[float]] = defaultdict(deque)
+_rate_limit_lock = Lock()
+_daily_limit_lock = Lock()
+_daily_limit_state = {"day": date.today().isoformat(), "count": 0}
 
 
 def _is_provider_unavailable(error: Exception) -> bool:
     return "Failed to connect to Ollama" in str(error)
+
+
+def _get_client_key(request: Request, conversation_id: str | None) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client_ip = forwarded_for or (request.client.host if request.client else "unknown")
+    return f"{client_ip}:{conversation_id or 'anonymous'}"
+
+
+def _enforce_rate_limits(request: Request, payload: ChatRequest):
+    if not payload.mensaje or not payload.mensaje.strip():
+        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="El mensaje no puede estar vacío.")
+
+    if len(payload.mensaje) > MAX_MESSAGE_CHARS:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST,
+            detail=f"Mensaje demasiado largo. Máximo permitido: {MAX_MESSAGE_CHARS} caracteres.",
+        )
+
+    if MAX_HISTORY_MESSAGES and len(payload.historial) > MAX_HISTORY_MESSAGES:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST,
+            detail=f"Historial demasiado grande. Máximo permitido: {MAX_HISTORY_MESSAGES} mensajes.",
+        )
+
+    # Global daily budget guard (best effort in-memory).
+    with _daily_limit_lock:
+        today = date.today().isoformat()
+        if _daily_limit_state["day"] != today:
+            _daily_limit_state["day"] = today
+            _daily_limit_state["count"] = 0
+        if _daily_limit_state["count"] >= DAILY_MAX_REQUESTS:
+            raise HTTPException(
+                status_code=HTTP_429_TOO_MANY_REQUESTS,
+                detail="Se alcanzó el límite diario del asistente. Intenta más tarde.",
+            )
+        _daily_limit_state["count"] += 1
+
+    # Sliding-window per-client guard.
+    now = perf_counter()
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    key = _get_client_key(request, payload.conversation_id)
+    with _rate_limit_lock:
+        bucket = _rate_limit_store[key]
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= RATE_LIMIT_MAX_REQUESTS:
+            raise HTTPException(
+                status_code=HTTP_429_TOO_MANY_REQUESTS,
+                detail="Demasiadas solicitudes en poco tiempo. Espera un momento e intenta de nuevo.",
+            )
+        bucket.append(now)
 
 def _build_chat_response(request: ChatRequest, use_case: ChatbotUseCase) -> dict:
     request_history = [{"role": msg.autor, "content": msg.contenido} for msg in request.historial]
@@ -38,6 +108,7 @@ def _to_chat_response_payload(request: ChatRequest, chat_result: dict) -> dict:
 # Ruta para interactuar con el chatbot
 @chatbot_router.post("/", response_model=ChatResponse, tags=["Chatbot"], name="Envia un mensaje", description="Interactúa con el chatbot. Envía el historial de la conversación y el mensaje actual del usuario.")
 async def chat_with_bot(
+    http_request: Request,
     request: ChatRequest,
     use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
     logger: LoggingService = Depends(get_logging_service),
@@ -48,6 +119,7 @@ async def chat_with_bot(
     """
 
     logger.info(f"Mensaje recibido: {request.mensaje}")
+    _enforce_rate_limits(http_request, request)
     if not use_case.is_llm_available():
         raise HTTPException(
             status_code=HTTP_503_SERVICE_UNAVAILABLE,
@@ -83,11 +155,13 @@ async def create_conversation(
 
 @chatbot_router.post("/messages", response_model=ChatResponse, tags=["Chatbot"], name="Enviar mensaje", description="Endpoint canónico para enviar mensajes al chatbot.")
 async def chat_with_bot_messages(
+    http_request: Request,
     request: ChatRequest,
     use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
     logger: LoggingService = Depends(get_logging_service),
 ):
     logger.info(f"Mensaje recibido en /messages: {request.mensaje}")
+    _enforce_rate_limits(http_request, request)
     if not use_case.is_llm_available():
         raise HTTPException(
             status_code=HTTP_503_SERVICE_UNAVAILABLE,
@@ -115,11 +189,13 @@ async def chat_with_bot_messages(
     description="Envía un mensaje al chatbot y responde en streaming SSE con eventos token/metadata/done.",
 )
 async def chat_with_bot_messages_stream(
+    http_request: Request,
     request: ChatRequest,
     use_case: ChatbotUseCase = Depends(get_chatbot_use_case),
     logger: LoggingService = Depends(get_logging_service),
 ):
     logger.info(f"Mensaje recibido en /messages/stream: {request.mensaje}")
+    _enforce_rate_limits(http_request, request)
     if not use_case.is_llm_available():
         def unavailable_events():
             yield format_sse_event("error", {"detail": "LLM provider is not available. Please try again later."})
