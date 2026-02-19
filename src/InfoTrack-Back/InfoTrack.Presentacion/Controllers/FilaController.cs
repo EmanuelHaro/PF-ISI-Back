@@ -185,6 +185,22 @@ namespace InfoTrack.Presentacion.Controllers
             }
         }
 
+        [HttpGet("ValidarLegajoDisponible")]
+        public async Task<IActionResult> ValidarLegajoDisponible([FromQuery] double legajo)
+        {
+            if (legajo <= 0)
+            {
+                return BadRequest("Legajo inválido.");
+            }
+
+            var disponible = await _filaServicio.LegajoDisponibleAsync(legajo);
+            return Ok(new
+            {
+                disponible,
+                mensaje = disponible ? "Legajo disponible." : "El legajo ya se encuentra en la fila, no se puede sacar 2 turnos"
+            });
+        }
+
         [HttpGet("ObtenerEstadoTurno")]
         [Authorize]
         public async Task<IActionResult> ObtenerEstadoTurno(int idTurno)

@@ -199,6 +199,12 @@ public class FilaServicio : IFilaServicio
         return await ActualizarTelefonoTurno(turno.IdTurno, telefono);
     }
 
+    public async Task<bool> LegajoDisponibleAsync(double legajo)
+    {
+        var turnoConLegajoEnFila = await _filaRepository.ObtenerFilaPorLegajoAsync(legajo);
+        return turnoConLegajoEnFila == null;
+    }
+
     private async Task<string> GenerarNumeroTurnoAsync()
     {
         var ahoraLocal = TimeZoneInfo.ConvertTimeFromUtc(SystemClock.UtcNow, _turnosTimeZone);

@@ -27,5 +27,6 @@ namespace InfoTrack.Aplicacion.Contrato
 
         Task<bool> ActualizarTelefonoTurno(int idTurno, string? telefono);
         Task<bool> ActualizarTelefonoTurnoPorPublicToken(string publicToken, string? telefono);
+        Task<bool> LegajoDisponibleAsync(double legajo);
     }
 }
