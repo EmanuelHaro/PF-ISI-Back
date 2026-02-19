@@ -13,6 +13,7 @@ namespace InfoTrack.Dominio.Models
 
 
         public string NombreTurno { get; set; } = string.Empty;
+        public string? PublicToken { get; set; }
         public double? Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }

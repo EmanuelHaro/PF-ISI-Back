@@ -137,6 +137,17 @@ public class FilaServicio : IFilaServicio
         return await _turnoRepository.ObtenerPorIdAsync(idTurno) ?? throw new TaskCanceledException("No se encontro al turno");
     }
 
+    public async Task<Turno> CancelarTurnoPorPublicToken(string publicToken)
+    {
+        var turno = await _turnoRepository.ObtenerPorPublicTokenAsync(publicToken);
+        if (turno == null)
+        {
+            throw new TaskCanceledException("No se encontro al turno");
+        }
+
+        return await CancelarTurno(turno.IdTurno);
+    }
+
     public async Task<Turno> FinalizarAtencion()
     {
         var filaEnAtencion = await _filaRepository.ObtenerFilaEnAtencionAsync();
@@ -166,6 +177,9 @@ public class FilaServicio : IFilaServicio
 
     public Task<int> CantidadPersonasAdelanteAsync(int idTurno) => _turnoRepository.CantidadPersonasAdelanteAsync(idTurno);
 
+    public Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken) =>
+        _turnoRepository.CantidadPersonasAdelantePorPublicTokenAsync(publicToken);
+
     public Task<int> ObtenerEstadoTurno(int idTurno) => _turnoRepository.ObtenerEstadoTurnoAsync(idTurno);
 
     public Task<bool> ActualizarTelefonoTurno(int idTurno, string? telefono)
@@ -176,6 +190,13 @@ public class FilaServicio : IFilaServicio
             return Task.FromResult(false);
         }
         return _turnoRepository.ActualizarTelefonoAsync(idTurno, normalized);
+    }
+
+    public async Task<bool> ActualizarTelefonoTurnoPorPublicToken(string publicToken, string? telefono)
+    {
+        var turno = await _turnoRepository.ObtenerPorPublicTokenAsync(publicToken);
+        if (turno == null) return false;
+        return await ActualizarTelefonoTurno(turno.IdTurno, telefono);
     }
 
     private async Task<string> GenerarNumeroTurnoAsync()

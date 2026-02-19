@@ -1,5 +1,6 @@
 ﻿using InfoTrack.Services.Contrato;
 using InfoTrack.Dominio.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,11 +33,26 @@ namespace InfoTrack.Server.Controllers
         
 
         [HttpGet("ObtenerTurnoByID")]
+        [Authorize]
         public async Task<IActionResult> ObtenerTurnoById(int idTurno)
         {
             try
             {
                 var respuesta = await _turnoServicio.ObtenerTurnoById(idTurno);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("ObtenerTurnoActivo")]
+        public async Task<IActionResult> ObtenerTurnoActivo([FromQuery] string publicToken)
+        {
+            try
+            {
+                var respuesta = await _turnoServicio.ObtenerTurnoByPublicToken(publicToken);
                 return Ok(respuesta);
             }
             catch (Exception ex)

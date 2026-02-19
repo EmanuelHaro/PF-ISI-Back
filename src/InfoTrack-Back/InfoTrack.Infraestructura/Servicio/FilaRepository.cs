@@ -97,6 +97,7 @@ public class FilaRepository : IFilaRepository
         {
             IdTurno = dto.IdTurno,
             NombreTurno = dto.NombreTurno,
+            PublicToken = dto.PublicToken,
             Legajo = dto.Legajo,
             FechaDeCreacion = dto.FechaDeCreacion,
             FechaUltimaModificacion = dto.FechaUltimaModificacion,

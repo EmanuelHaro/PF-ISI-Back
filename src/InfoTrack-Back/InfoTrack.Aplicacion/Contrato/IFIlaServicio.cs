@@ -19,10 +19,13 @@ namespace InfoTrack.Aplicacion.Contrato
         Task<Turno?> ObtenerTurnoEnVentanilla();
         Task<Turno> FinalizarAtencion();
         Task<Turno> CancelarTurno(int idTurno);
+        Task<Turno> CancelarTurnoPorPublicToken(string publicToken);
         Task<int> CantidadPersonasAdelanteAsync(int idTurno);
+        Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken);
 
         Task<int> ObtenerEstadoTurno(int idTurno);
 
         Task<bool> ActualizarTelefonoTurno(int idTurno, string? telefono);
+        Task<bool> ActualizarTelefonoTurnoPorPublicToken(string publicToken, string? telefono);
     }
 }

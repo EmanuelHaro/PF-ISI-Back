@@ -6,6 +6,7 @@ using InfoTrack.Aplicacion.Servicio;
 using InfoTrack.Services.Contrato;
 using InfoTrack.Services.Servicio;
 using InfoTrack.Presentacion.Seed;
+using InfoTrack.Presentacion.Serialization;
 using InfoTrack.Presentacion.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -38,7 +39,12 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
