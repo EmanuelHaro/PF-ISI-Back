@@ -21,6 +21,7 @@ namespace InfoTrack.Infraestructura.Persistence
         public DbSet<TramiteDTO> Tramites { get; set; }
         public DbSet<UsuarioDTO> Usuarios { get; set; }
         public DbSet<NotificacionDTO> Notificaciones { get; set; }
+        public DbSet<RefreshTokenDTO> RefreshTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -30,6 +31,10 @@ namespace InfoTrack.Infraestructura.Persistence
             modelBuilder.Entity<TramiteDTO>().ToTable("Tramite");
             modelBuilder.Entity<UsuarioDTO>().ToTable("Usuario");
             modelBuilder.Entity<NotificacionDTO>().ToTable("Notificacion");
+            modelBuilder.Entity<RefreshTokenDTO>().ToTable("RefreshToken");
+            modelBuilder.Entity<RefreshTokenDTO>()
+                .HasIndex(r => r.TokenHash)
+                .IsUnique();
 
             // Persist timestamps in UTC. Defaults cover inserts done outside the app.
             modelBuilder.Entity<TurnoDTO>()

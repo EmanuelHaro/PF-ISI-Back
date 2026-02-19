@@ -22,6 +22,15 @@ public class UsuarioRepository : IUsuarioRepository
         return entity == null ? null : new UsuarioCredencial(entity.IdUsuario, entity.Username, entity.Contraseña);
     }
 
+    public async Task<UsuarioCredencial?> ObtenerCredencialesPorIdAsync(int idUsuario)
+    {
+        var entity = await _dbContext.Usuarios
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.IdUsuario == idUsuario);
+
+        return entity == null ? null : new UsuarioCredencial(entity.IdUsuario, entity.Username, entity.Contraseña);
+    }
+
     public async Task<bool> ActualizarPasswordHashAsync(int idUsuario, string passwordHash)
     {
         var entity = await _dbContext.Usuarios.FirstOrDefaultAsync(u => u.IdUsuario == idUsuario);
@@ -32,4 +41,3 @@ public class UsuarioRepository : IUsuarioRepository
         return true;
     }
 }
-

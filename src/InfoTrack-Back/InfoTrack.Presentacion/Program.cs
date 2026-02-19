@@ -61,6 +61,7 @@ builder.Services.AddScoped<IFilaRepository, FilaRepository>();
 builder.Services.AddScoped<ITramiteRepository, TramiteRepository>();
 builder.Services.AddScoped<IEstadoTurnoRepository, EstadoTurnoRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
 builder.Services.AddDbContext<DBInfotrackContext>(options =>
     options.UseSqlServer(
