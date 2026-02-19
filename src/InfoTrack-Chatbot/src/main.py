@@ -1,8 +1,12 @@
 import os
 import asyncio
-from fastapi import FastAPI, Request
+from http import HTTPStatus
+from uuid import uuid4
+
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 
 from config.database import create_db_and_tables
 from models.chat_message import ChatMessage  # noqa: F401
@@ -41,6 +45,53 @@ app.include_router(chatbot_router)
 _vector_sync_stop_event = asyncio.Event()
 _vector_sync_task = None
 
+PROBLEM_TYPE_BY_STATUS = {
+    400: "https://tools.ietf.org/html/rfc7231#section-6.5.1",
+    401: "https://tools.ietf.org/html/rfc7235#section-3.1",
+    404: "https://tools.ietf.org/html/rfc7231#section-6.5.4",
+    500: "https://tools.ietf.org/html/rfc7231#section-6.6.1",
+    503: "https://tools.ietf.org/html/rfc7231#section-6.6.4",
+}
+
+ERROR_CODE_BY_STATUS = {
+    400: "CHATBOT_BAD_REQUEST",
+    401: "CHATBOT_UNAUTHORIZED",
+    404: "CHATBOT_NOT_FOUND",
+    422: "CHATBOT_VALIDATION_ERROR",
+    500: "CHATBOT_INTERNAL_ERROR",
+    503: "CHATBOT_SERVICE_UNAVAILABLE",
+}
+
+
+def _status_title(status_code: int) -> str:
+    try:
+        return HTTPStatus(status_code).phrase
+    except ValueError:
+        return "Error"
+
+
+def _build_problem_details(
+    *,
+    status_code: int,
+    detail: str,
+    trace_id: str,
+    error_code: str | None = None,
+    title: str | None = None,
+    type_url: str | None = None,
+    extensions: dict | None = None,
+) -> dict:
+    payload = {
+        "type": type_url or PROBLEM_TYPE_BY_STATUS.get(status_code, "about:blank"),
+        "title": title or _status_title(status_code),
+        "status": status_code,
+        "detail": detail,
+        "errorCode": error_code or ERROR_CODE_BY_STATUS.get(status_code, "CHATBOT_HTTP_ERROR"),
+        "traceId": trace_id,
+    }
+    if extensions:
+        payload.update(extensions)
+    return payload
+
 
 @app.on_event("startup")
 async def on_startup():
@@ -59,10 +110,64 @@ async def on_shutdown():
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     logger = get_logging_service()
+    request.state.trace_id = request.headers.get("x-request-id", str(uuid4()))
     logger.info(f"Request received: {request.method} {request.url.path}")
     response = await call_next(request)
     logger.info(f"Response status: {response.status_code} for {request.url.path}")
     return response
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    trace_id = getattr(request.state, "trace_id", str(uuid4()))
+    problem = _build_problem_details(
+        status_code=400,
+        detail="No se pudo validar la solicitud.",
+        trace_id=trace_id,
+        error_code="CHATBOT_INVALID_REQUEST",
+        extensions={"errors": exc.errors()},
+    )
+    return JSONResponse(status_code=400, content=problem)
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    trace_id = getattr(request.state, "trace_id", str(uuid4()))
+    status_code = exc.status_code or 500
+    detail = exc.detail
+
+    if isinstance(detail, dict):
+        detail_text = detail.get("detail") or detail.get("message") or "Request failed."
+        error_code = detail.get("errorCode")
+        title = detail.get("title")
+        type_url = detail.get("type")
+    else:
+        detail_text = str(detail) if detail else "Request failed."
+        error_code = None
+        title = None
+        type_url = None
+
+    problem = _build_problem_details(
+        status_code=status_code,
+        detail=detail_text,
+        trace_id=trace_id,
+        error_code=error_code,
+        title=title,
+        type_url=type_url,
+    )
+    return JSONResponse(status_code=status_code, content=problem)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, _: Exception):
+    trace_id = getattr(request.state, "trace_id", str(uuid4()))
+    problem = _build_problem_details(
+        status_code=500,
+        detail="Error interno del servidor.",
+        trace_id=trace_id,
+        error_code="CHATBOT_INTERNAL_ERROR",
+    )
+    return JSONResponse(status_code=500, content=problem)
 
 # Health endpoint used by CI/CD checks and runtime probes.
 @app.get("/health", description="Verificar que la API está saludable")
