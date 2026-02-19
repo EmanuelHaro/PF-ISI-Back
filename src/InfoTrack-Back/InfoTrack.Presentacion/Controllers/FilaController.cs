@@ -29,6 +29,7 @@ namespace InfoTrack.Presentacion.Controllers
                 var respuesta = await _filaServicio.AgregarTurnoAFila(request.Legajo, request.IdTramite);
                 var response = new TurnoResponse()
                 {
+                    PublicToken = respuesta.PublicToken,
                     Legajo = respuesta.Legajo,
                     IdEstadoTurno = respuesta.IdEstadoTurno,
                     //EstadoTurno = respuesta.EstadoTurno,
@@ -119,6 +120,25 @@ namespace InfoTrack.Presentacion.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+        [HttpPut("cancelar-por-token")]
+        public async Task<IActionResult> CancelarTurnoPorToken([FromBody] CancelarTurnoPublicoRequest request)
+        {
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.PublicToken))
+                {
+                    return BadRequest("PublicToken es requerido.");
+                }
+
+                await _filaServicio.CancelarTurnoPorPublicToken(request.PublicToken);
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
         [HttpGet]
         [Route("TurnoEnVentanilla")]
         public async Task<IActionResult> GetTurnoEnVentanilla()
@@ -136,6 +156,25 @@ namespace InfoTrack.Presentacion.Controllers
             try
             {
                 var respuesta = await _filaServicio.CantidadPersonasAdelanteAsync(idTurno);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("ObtenerCantidadDePersonasAdelantePorToken")]
+        public async Task<IActionResult> CantidadPersonasAdelantePorToken([FromQuery] string publicToken)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(publicToken))
+                {
+                    return BadRequest("PublicToken es requerido.");
+                }
+
+                var respuesta = await _filaServicio.CantidadPersonasAdelantePorPublicTokenAsync(publicToken);
                 return Ok(respuesta);
             }
             catch (Exception ex)
@@ -166,11 +205,15 @@ namespace InfoTrack.Presentacion.Controllers
             {
                 if (request == null || request.IdTurno <= 0 || string.IsNullOrWhiteSpace(request.Telefono))
                 {
-                    return BadRequest("IdTurno y Telefono son requeridos.");
+                    if (string.IsNullOrWhiteSpace(request?.PublicToken) || string.IsNullOrWhiteSpace(request?.Telefono))
+                    {
+                        return BadRequest("IdTurno o PublicToken junto con Telefono son requeridos.");
+                    }
                 }
 
-                // Llamaremos a una función en el servicio que aún no creamos
-                var resultado = await _filaServicio.ActualizarTelefonoTurno(request.IdTurno, request.Telefono);
+                var resultado = request.IdTurno > 0
+                    ? await _filaServicio.ActualizarTelefonoTurno(request.IdTurno, request.Telefono)
+                    : await _filaServicio.ActualizarTelefonoTurnoPorPublicToken(request.PublicToken!, request.Telefono);
 
                 if (resultado)
                     return Ok(new { mensaje = "Teléfono registrado correctamente" });
@@ -187,7 +230,13 @@ namespace InfoTrack.Presentacion.Controllers
     public record RegistrarTelefonoRequest
     {
         public int IdTurno { get; init; }
+        public string? PublicToken { get; init; }
         public string? Telefono { get; init; }
+    }
+
+    public record CancelarTurnoPublicoRequest
+    {
+        public string? PublicToken { get; init; }
     }
 
 
@@ -203,6 +252,7 @@ namespace InfoTrack.Presentacion.Controllers
     {
         public int IdTurno { get; set; }
         public string NombreTurno { get; set; } = string.Empty;
+        public string? PublicToken { get; set; }
         public double? Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }

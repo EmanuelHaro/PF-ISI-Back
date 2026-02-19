@@ -21,6 +21,12 @@ public class TurnoServicio : ITurnoServicio
         return turno ?? throw new TaskCanceledException("No se encontraron resultados");
     }
 
+    public async Task<Turno> ObtenerTurnoByPublicToken(string publicToken)
+    {
+        var turno = await _turnoRepository.ObtenerPorPublicTokenAsync(publicToken);
+        return turno ?? throw new TaskCanceledException("No se encontraron resultados");
+    }
+
     public async Task<IEnumerable<Turno>> ObtenerTurnos()
     {
         var turnos = await _turnoRepository.ObtenerTodosAsync();
@@ -31,10 +37,12 @@ public class TurnoServicio : ITurnoServicio
 
     public Task<int> CantidadPersonasAdelanteAsync(int idTurno) => _turnoRepository.CantidadPersonasAdelanteAsync(idTurno);
 
+    public Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken) =>
+        _turnoRepository.CantidadPersonasAdelantePorPublicTokenAsync(publicToken);
+
     public async Task<Turno> ObtenerProximoTurnoAsync()
     {
         var turno = await _turnoRepository.ObtenerProximoPendienteAsync();
         return turno ?? throw new TaskCanceledException("No se encontraron resultados");
     }
 }
-

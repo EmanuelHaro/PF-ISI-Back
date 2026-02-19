@@ -45,6 +45,20 @@ namespace InfoTrack.Server.Controllers
             }
         }
 
+        [HttpGet("ObtenerTurnoActivo")]
+        public async Task<IActionResult> ObtenerTurnoActivo([FromQuery] string publicToken)
+        {
+            try
+            {
+                var respuesta = await _turnoServicio.ObtenerTurnoByPublicToken(publicToken);
+                return Ok(respuesta);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         [HttpGet("ObtenerTurnosPendientes")]
         public async Task<IActionResult> ObtenerTurnosPendientes()
         {

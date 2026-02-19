@@ -19,9 +19,11 @@ public class ControllersUnitTests
     {
         public Task<Turno> AgregarTurno(Turno turno) => throw new System.NotImplementedException();
         public Task<Turno> ObtenerTurnoById(int idTurno) => throw new System.NotImplementedException();
+        public Task<Turno> ObtenerTurnoByPublicToken(string publicToken) => throw new System.NotImplementedException();
         public Task<IEnumerable<Turno>> ObtenerTurnos() => Task.FromResult<IEnumerable<Turno>>(new List<Turno>());
         public Task<List<Turno>> ObtenerTurnosPendientesAsync() => Task.FromResult(new List<Turno>());
         public Task<int> CantidadPersonasAdelanteAsync(int idTurno) => Task.FromResult(0);
+        public Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken) => Task.FromResult(0);
         public Task<Turno> ObtenerProximoTurnoAsync() => Task.FromResult<Turno>(new Turno { IdTurno = 1, NombreTurno = "A01" });
     }
 

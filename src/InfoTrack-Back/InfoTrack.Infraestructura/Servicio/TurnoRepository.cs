@@ -20,6 +20,7 @@ public class TurnoRepository : ITurnoRepository
         var entity = new TurnoDTO
         {
             NombreTurno = turno.NombreTurno,
+            PublicToken = string.IsNullOrWhiteSpace(turno.PublicToken) ? Guid.NewGuid().ToString("N") : turno.PublicToken,
             Legajo = turno.Legajo ?? 0,
             FechaDeCreacion = turno.FechaDeCreacion,
             FechaUltimaModificacion = turno.FechaUltimaModificacion,
@@ -48,6 +49,19 @@ public class TurnoRepository : ITurnoRepository
             .Include(t => t.Tramite)
             .Include(t => t.EstadoTurno)
             .FirstOrDefaultAsync(t => t.IdTurno == idTurno);
+
+        return entity == null ? null : Map(entity);
+    }
+
+    public async Task<Turno?> ObtenerPorPublicTokenAsync(string publicToken)
+    {
+        if (string.IsNullOrWhiteSpace(publicToken)) return null;
+
+        var entity = await _dbContext.Turnos
+            .AsNoTracking()
+            .Include(t => t.Tramite)
+            .Include(t => t.EstadoTurno)
+            .FirstOrDefaultAsync(t => t.PublicToken == publicToken);
 
         return entity == null ? null : Map(entity);
     }
@@ -115,6 +129,22 @@ public class TurnoRepository : ITurnoRepository
             .CountAsync();
     }
 
+    public async Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken)
+    {
+        if (string.IsNullOrWhiteSpace(publicToken)) return 0;
+
+        var turno = await _dbContext.Turnos
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.PublicToken == publicToken);
+
+        if (turno == null) return 0;
+
+        return await _dbContext.Turnos
+            .AsNoTracking()
+            .Where(t => t.IdEstadoTurno == (int)IdEstadoTurno.Pendiente && t.FechaDeCreacion < turno.FechaDeCreacion)
+            .CountAsync();
+    }
+
     public Task<int> ObtenerEstadoTurnoAsync(int idTurno)
     {
         return _dbContext.Turnos
@@ -151,6 +181,7 @@ public class TurnoRepository : ITurnoRepository
         {
             IdTurno = dto.IdTurno,
             NombreTurno = dto.NombreTurno,
+            PublicToken = dto.PublicToken,
             Legajo = dto.Legajo,
             FechaDeCreacion = dto.FechaDeCreacion,
             FechaUltimaModificacion = dto.FechaUltimaModificacion,
