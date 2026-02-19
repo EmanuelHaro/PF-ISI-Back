@@ -1,26 +1,31 @@
 using InfoTrack.Aplicacion.Contrato;
 using InfoTrack.Dominio.Models;
 using InfoTrack.Utilities;
+using Microsoft.Extensions.Configuration;
 
 namespace InfoTrack.Aplicacion.Servicio;
 
 public class FilaServicio : IFilaServicio
 {
+    private const string DefaultTurnosTimeZoneId = "America/Argentina/Buenos_Aires";
     private readonly IFilaRepository _filaRepository;
     private readonly ITurnoRepository _turnoRepository;
     private readonly ITramiteRepository _tramiteRepository;
     private readonly IWhatsAppServicio _whatsAppServicio;
+    private readonly TimeZoneInfo _turnosTimeZone;
 
     public FilaServicio(
         IFilaRepository filaRepository,
         ITurnoRepository turnoRepository,
         ITramiteRepository tramiteRepository,
-        IWhatsAppServicio whatsAppServicio)
+        IWhatsAppServicio whatsAppServicio,
+        IConfiguration configuration)
     {
         _filaRepository = filaRepository;
         _turnoRepository = turnoRepository;
         _tramiteRepository = tramiteRepository;
         _whatsAppServicio = whatsAppServicio;
+        _turnosTimeZone = ResolveTurnosTimeZone(configuration["Turnos:TimeZoneId"]);
     }
 
     public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite)
@@ -175,7 +180,13 @@ public class FilaServicio : IFilaServicio
 
     private async Task<string> GenerarNumeroTurnoAsync()
     {
-        var ultimoTurno = await _turnoRepository.ObtenerUltimoTurnoDeHoyUtcAsync();
+        var ahoraLocal = TimeZoneInfo.ConvertTimeFromUtc(SystemClock.UtcNow, _turnosTimeZone);
+        var inicioDiaLocal = new DateTime(ahoraLocal.Year, ahoraLocal.Month, ahoraLocal.Day, 0, 0, 0, DateTimeKind.Unspecified);
+        var finDiaLocalExclusivo = inicioDiaLocal.AddDays(1);
+        var inicioDiaUtc = TimeZoneInfo.ConvertTimeToUtc(inicioDiaLocal, _turnosTimeZone);
+        var finDiaUtcExclusivo = TimeZoneInfo.ConvertTimeToUtc(finDiaLocalExclusivo, _turnosTimeZone);
+
+        var ultimoTurno = await _turnoRepository.ObtenerUltimoTurnoEnRangoUtcAsync(inicioDiaUtc, finDiaUtcExclusivo);
         if (ultimoTurno == null || string.IsNullOrWhiteSpace(ultimoTurno.NombreTurno))
         {
             return "A01";
@@ -189,5 +200,25 @@ public class FilaServicio : IFilaServicio
         }
 
         return $"{letra}{(int.Parse(numero) + 1).ToString("D2")}";
+    }
+
+    private static TimeZoneInfo ResolveTurnosTimeZone(string? configuredTimeZoneId)
+    {
+        var timeZoneId = string.IsNullOrWhiteSpace(configuredTimeZoneId)
+            ? DefaultTurnosTimeZoneId
+            : configuredTimeZoneId;
+
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(DefaultTurnosTimeZoneId);
+        }
+        catch (InvalidTimeZoneException)
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(DefaultTurnosTimeZoneId);
+        }
     }
 }
