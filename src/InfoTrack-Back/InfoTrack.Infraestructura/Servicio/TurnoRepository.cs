@@ -2,7 +2,6 @@ using InfoTrack.Aplicacion.Contrato;
 using InfoTrack.Dominio.Models;
 using InfoTrack.Infraestructura.Persistence;
 using InfoTrack.Infraestructura.Persistence.Entities;
-using InfoTrack.Utilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace InfoTrack.Infraestructura.Servicio;
@@ -89,12 +88,11 @@ public class TurnoRepository : ITurnoRepository
         return entity == null ? null : Map(entity);
     }
 
-    public async Task<Turno?> ObtenerUltimoTurnoDeHoyUtcAsync()
+    public async Task<Turno?> ObtenerUltimoTurnoEnRangoUtcAsync(DateTime inicioUtc, DateTime finUtcExclusivo)
     {
-        var todayUtc = SystemClock.UtcTodayDate;
         var entity = await _dbContext.Turnos
             .AsNoTracking()
-            .Where(t => t.FechaDeCreacion.Date == todayUtc)
+            .Where(t => t.FechaDeCreacion >= inicioUtc && t.FechaDeCreacion < finUtcExclusivo)
             // Only consider valid turno codes like "A01" to avoid crashing the generator when legacy/test
             // rows contain arbitrary strings (e.g. "UTCTEST").
             .Where(t => t.NombreTurno != null

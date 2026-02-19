@@ -9,7 +9,7 @@ public interface ITurnoRepository
     Task<List<Turno>> ObtenerTodosAsync();
     Task<List<Turno>> ObtenerPendientesAsync();
     Task<Turno?> ObtenerProximoPendienteAsync();
-    Task<Turno?> ObtenerUltimoTurnoDeHoyUtcAsync();
+    Task<Turno?> ObtenerUltimoTurnoEnRangoUtcAsync(DateTime inicioUtc, DateTime finUtcExclusivo);
 
     Task<int> CantidadPersonasAdelanteAsync(int idTurno);
     Task<int> ObtenerEstadoTurnoAsync(int idTurno);
@@ -17,4 +17,3 @@ public interface ITurnoRepository
     Task<bool> ActualizarEstadoAsync(int idTurno, int idEstadoTurno, DateTime fechaUltimaModificacionUtc);
     Task<bool> ActualizarTelefonoAsync(int idTurno, string? telefono);
 }
-
