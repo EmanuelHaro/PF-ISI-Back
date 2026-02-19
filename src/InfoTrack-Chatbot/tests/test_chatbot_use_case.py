@@ -314,6 +314,26 @@ def test_ludem_easter_egg_hint_returns_riddle_for_team_company_queries():
     assert result["inference_ms"] == 0
 
 
+def test_ludem_easter_egg_spoiler_request_does_not_reveal_answer():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("Y cual es la respuesta?", "test-conv-18e")
+
+    assert result["conversation_id"] == "test-conv-18e"
+    assert "no hay spoilers" in result["answer"].lower()
+    assert "ludem software" not in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
+def test_ludemco_guess_does_not_unlock_easter_egg():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("ludemco software", "test-conv-18f")
+
+    assert result["conversation_id"] == "test-conv-18f"
+    assert "casi" in result["answer"].lower()
+    assert "todo valió la pena" not in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+
 def test_ack_with_prior_context_returns_ack_reply_not_domain_scope():
     use_case = create_chatbot_use_case()
     existing_history = [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "ok"}]

@@ -96,6 +96,12 @@ class ChatbotUseCase:
             "y después evolucionó a construir InfoTrack entre commits, café y cero sueño ☕💻.\n"
             "Si querés desbloquear el easter egg, nombrá a esa empresa/compañía/equipo de forma exacta 😉"
         )
+        self.easter_egg_no_spoiler_reply = (
+            "😄 Buena jugada, pero no hay spoilers. Probá con el nombre exacto de la empresa/equipo."
+        )
+        self.easter_egg_close_reply = (
+            "👀 Casi... vas bien, pero no es ese nombre exacto. Intentá de nuevo."
+        )
 
     def _normalize_message(self, message: str) -> str:
         normalized = message.lower().strip()
@@ -201,6 +207,21 @@ class ChatbotUseCase:
         )
         has_ludem_context = "ludem" in normalized
         return has_core_trigger or (has_ludem_context and has_team_context)
+
+    def _is_easter_egg_spoiler_request(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        return normalized in {
+            "y cual es la respuesta",
+            "y cuál es la respuesta",
+            "cual es la respuesta",
+            "cuál es la respuesta",
+            "dime la respuesta",
+            "decime la respuesta",
+        }
+
+    def _is_wrong_ludem_guess(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        return normalized in {"ludemco", "ludemco software"}
 
     def _has_domain_signal(self, message: str) -> bool:
         normalized = self._normalize_message(message)
@@ -340,6 +361,10 @@ class ChatbotUseCase:
     def _route_pre_retrieval_intent(self, message: str, has_prior_context: bool) -> tuple[str, str] | None:
         if self._is_ludem_easter_egg_trigger(message):
             return self.INTENT_EASTER_EGG, self.easter_egg_ludem_reply
+        if self._is_wrong_ludem_guess(message):
+            return self.INTENT_EASTER_EGG, self.easter_egg_close_reply
+        if self._is_easter_egg_spoiler_request(message):
+            return self.INTENT_EASTER_EGG, self.easter_egg_no_spoiler_reply
         if self._is_ludem_easter_egg_hint_request(message):
             return self.INTENT_EASTER_EGG, self.easter_egg_hint_reply
 
