@@ -2,7 +2,12 @@ from application.use_cases.chatbot_use_case import ChatbotUseCase
 
 
 class FakeLLMProvider:
+    def __init__(self):
+        self.generate_calls = 0
+
     def generate(self, prompt: str) -> str:
+        del prompt
+        self.generate_calls += 1
         return "Mocked response"
 
     def stream(self, prompt: str):
@@ -41,11 +46,14 @@ class FakeChatHistoryStore:
 
 
 def create_chatbot_use_case():
-    return ChatbotUseCase(
-        llm_provider=FakeLLMProvider(),
+    llm = FakeLLMProvider()
+    use_case = ChatbotUseCase(
+        llm_provider=llm,
         vector_store=FakeVectorStore(),
         chat_history_store=FakeChatHistoryStore(),
     )
+    use_case._test_llm = llm
+    return use_case
 
 
 def create_chatbot_use_case_with_empty_context():
@@ -54,11 +62,14 @@ def create_chatbot_use_case_with_empty_context():
             del query, retrieve_quantity, metadata_filter
             return []
 
-    return ChatbotUseCase(
-        llm_provider=FakeLLMProvider(),
+    llm = FakeLLMProvider()
+    use_case = ChatbotUseCase(
+        llm_provider=llm,
         vector_store=EmptyVectorStore(),
         chat_history_store=FakeChatHistoryStore(),
     )
+    use_case._test_llm = llm
+    return use_case
 
 
 def test_english_greeting_hello():
@@ -130,6 +141,17 @@ def test_out_of_scope_without_context_returns_domain_scope_message():
     assert result["conversation_id"] == "test-conv-9"
     assert "utn-frt" in result["answer"].lower()
     assert result["inference_ms"] == 0
+    assert use_case._test_llm.generate_calls == 0
+
+
+def test_out_of_scope_with_context_also_short_circuits_llm():
+    use_case = create_chatbot_use_case()
+    result = use_case.answer_message("Dime un capítulo del quijote", "test-conv-11")
+
+    assert result["conversation_id"] == "test-conv-11"
+    assert "utn-frt" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+    assert use_case._test_llm.generate_calls == 0
 
 
 def test_simple_greeting_with_existing_history_does_not_repeat_welcome():
