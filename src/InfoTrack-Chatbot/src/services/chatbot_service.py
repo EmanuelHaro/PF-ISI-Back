@@ -1,7 +1,7 @@
 from time import time
 from typing import List
 
-from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_ollama.llms import OllamaLLM
 from ollama import Client
@@ -9,17 +9,13 @@ from langchain_community.chat_message_histories import ChatMessageHistory
 
 from schemas.chatbot import Message
 from config.chroma_db import query_vector_db
-from services.templates import QA_TEMPLATE_SHORT, QUERY_TEMPLATE
+from services.templates import QA_TEMPLATE_SHORT
 from services.logging_service import  get_logging_service
 
 class ChatbotService:
     def __init__(self, model_name: str = "llama3.1:8b"):
         self.logger = get_logging_service()
         self.qa_prompt = ChatPromptTemplate.from_template(QA_TEMPLATE_SHORT)
-        self.query_prompt = PromptTemplate(
-            template=QUERY_TEMPLATE,
-            input_variables=["question"]
-        )
         self.model_name = model_name
         self.model = None
         self.chat_history = ChatMessageHistory()
