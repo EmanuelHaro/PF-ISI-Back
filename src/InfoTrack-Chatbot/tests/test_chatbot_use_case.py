@@ -21,6 +21,16 @@ class FakeLLMProvider:
             if "Current message: Quiero saber como te llamas" in prompt:
                 return '{"intent":"assistant_identity","option":null}'
             return '{"intent":"none","option":null}'
+        if "You are a router for a UTN/InfoTrack FAQ chatbot." in prompt:
+            if "Current message: Como estas?" in prompt:
+                return '{"action":"respond_direct","query":null}'
+            if "Current message: Que papeles necesito? Que condiciones?" in prompt:
+                return '{"action":"retrieve","query":"documentación requisitos condiciones trámite 5.3.1 excepción correlatividades"}'
+            return '{"action":"retrieve","query":"turnos requisitos documentación"}'
+        if "You rewrite user follow-up questions for vector retrieval in a UTN/InfoTrack FAQ bot." in prompt:
+            if "Current message: Que papeles necesito? Que condiciones?" in prompt:
+                return '{"query":"documentación requisitos condiciones trámite 5.3.1 excepción correlatividades"}'
+            return '{"query":"turnos requisitos documentación"}'
         return "Mocked response"
 
     def stream(self, prompt: str):
@@ -32,7 +42,11 @@ class FakeLLMProvider:
 
 
 class FakeVectorStore:
+    def __init__(self):
+        self.last_query = None
+
     def query(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
+        self.last_query = query
         del retrieve_quantity, metadata_filter
         lowered = query.lower()
         if any(word in lowered for word in ("libro", "quijote", "novela", "clima", "weather")):
@@ -63,12 +77,14 @@ class FakeChatHistoryStore:
 
 def create_chatbot_use_case():
     llm = FakeLLMProvider()
+    vector_store = FakeVectorStore()
     use_case = ChatbotUseCase(
         llm_provider=llm,
-        vector_store=FakeVectorStore(),
+        vector_store=vector_store,
         chat_history_store=FakeChatHistoryStore(),
     )
     use_case._test_llm = llm
+    use_case._test_vector_store = vector_store
     return use_case
 
 
@@ -383,3 +399,31 @@ def test_ack_without_intent_with_history_returns_ack_message():
 
     assert result["conversation_id"] == "test-conv-10"
     assert "contame tu consulta" in result["answer"].lower()
+
+
+def test_followup_rewrites_retrieval_query_using_history():
+    use_case = create_chatbot_use_case()
+    history = [
+        {"autor": "usuario", "contenido": "Quiero pedir excepción 5.3.1"},
+        {"autor": "bot", "contenido": "Perfecto, ¿qué necesitas saber?"},
+    ]
+
+    result = use_case.answer_message(
+        "Que papeles necesito? Que condiciones?",
+        "test-conv-22",
+        request_history=history,
+    )
+
+    assert result["conversation_id"] == "test-conv-22"
+    assert "5.3.1" in (use_case._test_vector_store.last_query or "")
+    assert result["inference_ms"] >= 0
+
+
+def test_router_can_skip_retrieval_for_direct_response():
+    use_case = create_chatbot_use_case()
+
+    result = use_case.answer_message("Como estas?", "test-conv-23")
+
+    assert result["conversation_id"] == "test-conv-23"
+    assert use_case._test_vector_store.last_query is None
+    assert result["inference_ms"] >= 0

@@ -3,13 +3,24 @@ from time import perf_counter
 import re
 import os
 import json
-from typing import Iterator
+from typing import Iterator, Literal
 from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, Field
 
 from domain.ports.chat_history_store import ChatHistoryStore
 from domain.ports.llm_provider import LLMProvider
 from domain.ports.vector_store import VectorStore
 from services.templates import QA_TEMPLATE_SHORT
+
+
+class RetrievalDecision(BaseModel):
+    action: Literal["retrieve", "respond_direct"] = Field(
+        description="Whether retrieval should be used for this turn."
+    )
+    query: str | None = Field(
+        default=None,
+        description="Standalone retrieval query when action is retrieve.",
+    )
 
 
 class ChatbotUseCase:
@@ -31,6 +42,7 @@ class ChatbotUseCase:
         self.max_user_messages = int(os.getenv("CHAT_MAX_USER_MESSAGES", "30"))
         self.min_vector_relevance = float(os.getenv("CHAT_MIN_VECTOR_RELEVANCE", "0.35"))
         self.enable_context_intent_router = os.getenv("CHAT_ENABLE_CONTEXT_INTENT_ROUTER", "true").strip().lower() in {"1", "true", "yes", "on"}
+        self.enable_retrieval_query_rewrite = os.getenv("CHAT_ENABLE_RETRIEVAL_QUERY_REWRITE", "true").strip().lower() in {"1", "true", "yes", "on"}
         self.domain_scope_reply_es = (
             "Solo puedo responder consultas de UTN-FRT e InfoTrack basadas en las FAQs y documentos disponibles. "
             "Preguntame por un trámite, requisito o turno."
@@ -502,6 +514,102 @@ class ChatbotUseCase:
 
         return None
 
+    def _decide_retrieval_action(self, message: str, history: list[dict]) -> RetrievalDecision:
+        if not self.llm_provider.is_available():
+            return RetrievalDecision(action="retrieve", query=message)
+
+        recent_user_messages = []
+        for item in reversed(history):
+            if not self._is_user_role(self._history_role(item)):
+                continue
+            content = self._history_content(item)
+            if not content or self._is_low_information_user_message(content):
+                continue
+            recent_user_messages.append(content)
+            if len(recent_user_messages) >= 4:
+                break
+        recent_user_messages.reverse()
+
+        router_prompt = (
+            "You are a router for a UTN/InfoTrack FAQ chatbot.\n"
+            "Decide if this message should use FAQ retrieval.\n"
+            "Return ONLY valid JSON with this schema:\n"
+            "{\"action\":\"retrieve|respond_direct\",\"query\":\"string or null\"}\n"
+            "Rules:\n"
+            "- retrieve: when question is about procedures, requirements, documents, schedules, turns, regulations.\n"
+            "- respond_direct: greeting/chitchat/meta conversation where retrieval is unnecessary.\n"
+            "- If retrieve, create a standalone query using context.\n"
+            "- If respond_direct, query must be null.\n\n"
+            f"Recent user messages: {recent_user_messages}\n"
+            f"Current message: {message}\n"
+        )
+        try:
+            raw = self.llm_provider.generate(router_prompt)
+        except Exception:
+            return RetrievalDecision(action="retrieve", query=message)
+
+        parsed = self._extract_json_object(raw)
+        if not parsed:
+            return RetrievalDecision(action="retrieve", query=message)
+
+        try:
+            decision = RetrievalDecision.model_validate(parsed)
+        except Exception:
+            return RetrievalDecision(action="retrieve", query=message)
+
+        if decision.action == "retrieve":
+            query = (decision.query or "").strip()
+            return RetrievalDecision(action="retrieve", query=query or message)
+        return RetrievalDecision(action="respond_direct", query=None)
+
+    def _build_retrieval_query(self, message: str, history: list[dict]) -> str:
+        if not self.enable_retrieval_query_rewrite:
+            return message
+        if not history:
+            return message
+        if not self.llm_provider.is_available():
+            return message
+
+        recent_user_messages = []
+        for item in reversed(history):
+            if not self._is_user_role(self._history_role(item)):
+                continue
+            content = self._history_content(item)
+            if not content or self._is_low_information_user_message(content):
+                continue
+            recent_user_messages.append(content)
+            if len(recent_user_messages) >= 3:
+                break
+        recent_user_messages.reverse()
+
+        if not recent_user_messages:
+            return message
+
+        query_prompt = (
+            "You rewrite user follow-up questions for vector retrieval in a UTN/InfoTrack FAQ bot.\n"
+            "Use the conversation context to produce one standalone search query in Spanish.\n"
+            "Focus on the concrete procedure/topic the user is asking about.\n"
+            "Return ONLY valid JSON with this schema:\n"
+            "{\"query\":\"...\"}\n\n"
+            f"Recent user messages: {recent_user_messages}\n"
+            f"Current message: {message}\n"
+        )
+
+        try:
+            raw = self.llm_provider.generate(query_prompt)
+        except Exception:
+            return message
+
+        parsed = self._extract_json_object(raw)
+        if not parsed:
+            return message
+
+        query = str(parsed.get("query", "")).strip()
+        if not query:
+            return message
+
+        return query
+
     def _last_user_message(self, history: list[dict], current_message: str | None = None) -> str:
         current_normalized = self._normalize_message(current_message or "")
         for item in reversed(history):
@@ -674,6 +782,15 @@ class ChatbotUseCase:
                 "retrieval_ms": 0,
             }
 
+        if self._is_out_of_scope_query(message):
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": self._domain_scope_reply(message),
+                "sources": [],
+                "retrieval_ms": 0,
+            }
+
         history_text = "\n".join(
             [
                 f"{(self._history_role(item) or 'unknown')}: {self._history_content(item)}"
@@ -682,13 +799,25 @@ class ChatbotUseCase:
             ]
         )
 
-        start_retrieval = perf_counter()
-        context = self.vector_store.query(
-            query=message,
-            retrieve_quantity=3,
-            metadata_filter={"type": "faq"},
-        )
-        retrieval_ms = int((perf_counter() - start_retrieval) * 1000)
+        decision = self._decide_retrieval_action(message=message, history=history)
+        retrieval_query = decision.query if decision.action == "retrieve" else None
+        context = []
+        retrieval_ms = 0
+        if decision.action == "retrieve":
+            if not retrieval_query:
+                retrieval_query = message
+                if self.enable_retrieval_query_rewrite:
+                    retrieval_query = self._build_retrieval_query(
+                        message=message,
+                        history=history,
+                    )
+            start_retrieval = perf_counter()
+            context = self.vector_store.query(
+                query=retrieval_query or message,
+                retrieve_quantity=3,
+                metadata_filter={"type": "faq"},
+            )
+            retrieval_ms = int((perf_counter() - start_retrieval) * 1000)
 
         sources = []
         for item in context:
@@ -697,22 +826,23 @@ class ChatbotUseCase:
                 sources.append(str(source_id))
         sources = list(dict.fromkeys(sources))
 
-        best_relevance = self._best_vector_relevance(context)
-        post_intent, post_answer = self._route_post_retrieval_intent(
-            message=message,
-            context=context,
-            best_relevance=best_relevance,
-            has_prior_context=has_prior_context,
-        )
+        if decision.action == "retrieve":
+            best_relevance = self._best_vector_relevance(context)
+            post_intent, post_answer = self._route_post_retrieval_intent(
+                message=message,
+                context=context,
+                best_relevance=best_relevance,
+                has_prior_context=has_prior_context,
+            )
 
-        if post_intent != self.INTENT_RAG:
-            return {
-                "type": "direct",
-                "conversation_id": conversation_id,
-                "answer": post_answer,
-                "sources": [],
-                "retrieval_ms": retrieval_ms,
-            }
+            if post_intent != self.INTENT_RAG:
+                return {
+                    "type": "direct",
+                    "conversation_id": conversation_id,
+                    "answer": post_answer,
+                    "sources": [],
+                    "retrieval_ms": retrieval_ms,
+                }
 
         question_with_history = message
         if history_text:
