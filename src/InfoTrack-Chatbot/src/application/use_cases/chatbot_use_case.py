@@ -33,6 +33,7 @@ class ChatbotUseCase:
     INTENT_RAG = "rag"
     INTENT_MEMORY_RECALL = "memory_recall"
     INTENT_ASSISTANT_IDENTITY = "assistant_identity"
+    INTENT_EASTER_EGG = "easter_egg"
 
     def __init__(self, llm_provider: LLMProvider, vector_store: VectorStore, chat_history_store: ChatHistoryStore):
         self.llm_provider = llm_provider
@@ -81,6 +82,13 @@ class ChatbotUseCase:
         self.assistant_identity_reply_en = (
             "I'm Uteniano, the InfoTrack virtual assistant for UTN-FRT. "
             "I can help with queue turns, procedures, and requirements."
+        )
+        self.easter_egg_ludem_reply = (
+            "🎉🚀 ¡Ludem mode ON! 💃🕺\n"
+            "Lu-dem, Lu-dem 🎵\n"
+            "Código y café ☕💻\n"
+            "Deploy sin drama 🚀\n"
+            "😎🔥✨"
         )
 
     def _normalize_message(self, message: str) -> str:
@@ -173,6 +181,10 @@ class ChatbotUseCase:
 
     def _assistant_identity_reply(self, message: str) -> str:
         return self.assistant_identity_reply_en if self._looks_english(message) else self.assistant_identity_reply_es
+
+    def _is_ludem_easter_egg_trigger(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        return normalized in {"ludem software", "ludemco"}
 
     def _has_domain_signal(self, message: str) -> bool:
         normalized = self._normalize_message(message)
@@ -310,6 +322,9 @@ class ChatbotUseCase:
         return any(pattern in normalized for pattern in patterns)
 
     def _route_pre_retrieval_intent(self, message: str, has_prior_context: bool) -> tuple[str, str] | None:
+        if self._is_ludem_easter_egg_trigger(message):
+            return self.INTENT_EASTER_EGG, self.easter_egg_ludem_reply
+
         if has_prior_context and self._is_ack_without_intent(message):
             return self.INTENT_ACK_NO_INTENT, self._ack_reply(message)
 

@@ -286,6 +286,19 @@ def test_assistant_identity_question_routes_without_retrieval_fallback():
     assert result["inference_ms"] == 0
 
 
+def test_ludem_easter_egg_triggers_only_on_exact_match():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("ludem software", "test-conv-18b")
+
+    assert result["conversation_id"] == "test-conv-18b"
+    assert "lu-dem, lu-dem" in result["answer"].lower()
+    assert "deploy sin drama" in result["answer"].lower()
+    assert result["inference_ms"] == 0
+
+    regular = use_case.answer_message("Quiero info de ludem software", "test-conv-18c")
+    assert regular["answer"] != result["answer"]
+
+
 def test_ack_with_prior_context_returns_ack_reply_not_domain_scope():
     use_case = create_chatbot_use_case()
     existing_history = [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "ok"}]
