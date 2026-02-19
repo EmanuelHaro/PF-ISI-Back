@@ -160,4 +160,24 @@ public class TurnoFlowIntegrationTests : IClassFixture<ApiFixture>
         var stored = await _fx.GetTurnoTelefonoAsync(idTurno);
         Assert.Equal("5493816790844", stored);
     }
+
+    [Fact]
+    public async Task ObtenerTurnoById_ReturnsUtcTimestampWithOffset()
+    {
+        await _fx.ResetDomainDataAsync();
+        using var client = _fx.CreateClient();
+
+        var idTurno = await CreateTurnoAsync(client, legajo: 444, idTramite: _fx.TramiteId);
+
+        using var resp = await client.GetAsync($"/api/Turno/ObtenerTurnoByID?idTurno={idTurno}");
+        resp.EnsureSuccessStatusCode();
+
+        var body = await resp.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(body);
+        var fechaRaw = doc.RootElement.GetProperty("fechaDeCreacion").GetString();
+
+        Assert.False(string.IsNullOrWhiteSpace(fechaRaw));
+        Assert.True(DateTimeOffset.TryParse(fechaRaw, out var fecha));
+        Assert.Equal(TimeSpan.Zero, fecha.Offset);
+    }
 }
