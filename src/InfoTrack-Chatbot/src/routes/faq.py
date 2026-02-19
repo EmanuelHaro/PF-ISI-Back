@@ -94,3 +94,21 @@ async def delete_faq(
 
     logger.info(f"FAQ with ID {faq_id} deleted")
     return {"message": "FAQ deleted"}
+
+
+@faq_router.post("/faq/reindex", tags=["FAQ"])
+async def reindex_faqs(
+    use_case: FaqUseCase = Depends(get_faq_use_case),
+    logger: LoggingService = Depends(get_logging_service),
+):
+    logger.info("Starting FAQ reindex into vector store")
+    try:
+        result = await use_case.reindex_all_faqs()
+    except Exception as e:
+        logger.error("Error reindexing FAQs")
+        raise HTTPException(status_code=500, detail="Error reindexing FAQs") from e
+
+    logger.info(
+        f"FAQ reindex completed. total={result['total']} indexed={result['indexed']} failed={result['failed']}"
+    )
+    return result

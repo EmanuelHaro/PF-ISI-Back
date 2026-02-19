@@ -427,3 +427,4 @@ def test_router_can_skip_retrieval_for_direct_response():
     assert result["conversation_id"] == "test-conv-23"
     assert use_case._test_vector_store.last_query is None
     assert result["inference_ms"] >= 0
+

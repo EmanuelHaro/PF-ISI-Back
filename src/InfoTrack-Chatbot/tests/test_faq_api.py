@@ -63,6 +63,10 @@ class FakeFaqUseCase:
         faq = self._items.pop(faq_id, None)
         return faq is not None
 
+    async def reindex_all_faqs(self):
+        total = len(self._items)
+        return {"total": total, "indexed": total, "failed": 0}
+
 
 def create_test_client() -> TestClient:
     app = FastAPI()
@@ -102,3 +106,13 @@ def test_get_update_delete_faq():
 
     get_after_delete = client.get("/faq/1/")
     assert get_after_delete.status_code == 404
+
+
+def test_reindex_faqs():
+    client = create_test_client()
+    client.post("/faq/", json={"pregunta": "p1", "respuesta": "r1"})
+    client.post("/faq/", json={"pregunta": "p2", "respuesta": "r2"})
+
+    response = client.post("/faq/reindex")
+    assert response.status_code == 200
+    assert response.json() == {"total": 2, "indexed": 2, "failed": 0}

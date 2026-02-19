@@ -52,3 +52,26 @@ class FaqUseCase:
         except Exception as error:
             self.sync_repository.enqueue(faq_id=faq_id, action="delete", error_message=str(error))
         return True
+
+    async def reindex_all_faqs(self) -> dict:
+        faqs = self.faq_repository.list_all()
+        total = len(faqs)
+        indexed = 0
+        failed = 0
+
+        for faq in faqs:
+            try:
+                try:
+                    await self.vector_store.update_faq(faq)
+                except Exception:
+                    await self.vector_store.add_faq(faq)
+                indexed += 1
+            except Exception as error:
+                failed += 1
+                self.sync_repository.enqueue(faq_id=faq.id_faq, action="upsert", error_message=str(error))
+
+        return {
+            "total": total,
+            "indexed": indexed,
+            "failed": failed,
+        }

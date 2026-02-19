@@ -24,6 +24,7 @@ RATE_LIMIT_MAX_REQUESTS = max(1, int(os.getenv("CHAT_RATE_LIMIT_MAX_REQUESTS", "
 DAILY_MAX_REQUESTS = max(1, int(os.getenv("CHAT_DAILY_MAX_REQUESTS", "3000")))
 MAX_MESSAGE_CHARS = max(1, int(os.getenv("CHAT_MAX_MESSAGE_CHARS", "500")))
 MAX_HISTORY_MESSAGES = max(0, int(os.getenv("CHAT_MAX_HISTORY_MESSAGES", "20")))
+EMPTY_MESSAGE_REPLY = "Escribí una consulta sobre turnos, trámites o requisitos."
 
 _rate_limit_store: dict[str, deque[float]] = defaultdict(deque)
 _rate_limit_lock = Lock()
@@ -42,10 +43,9 @@ def _get_client_key(request: Request, conversation_id: str | None) -> str:
 
 
 def _enforce_rate_limits(request: Request, payload: ChatRequest):
-    if not payload.mensaje or not payload.mensaje.strip():
-        raise HTTPException(status_code=HTTP_400_BAD_REQUEST, detail="El mensaje no puede estar vacío.")
+    message = payload.mensaje or ""
 
-    if len(payload.mensaje) > MAX_MESSAGE_CHARS:
+    if len(message) > MAX_MESSAGE_CHARS:
         raise HTTPException(
             status_code=HTTP_400_BAD_REQUEST,
             detail=f"Mensaje demasiado largo. Máximo permitido: {MAX_MESSAGE_CHARS} caracteres.",
@@ -86,6 +86,16 @@ def _enforce_rate_limits(request: Request, payload: ChatRequest):
         bucket.append(now)
 
 def _build_chat_response(request: ChatRequest, use_case: ChatbotUseCase) -> dict:
+    if not request.mensaje or not request.mensaje.strip():
+        return {
+            "conversation_id": request.conversation_id or use_case.create_conversation(),
+            "answer": EMPTY_MESSAGE_REPLY,
+            "sources": [],
+            "latency_ms": 0,
+            "retrieval_ms": 0,
+            "inference_ms": 0,
+        }
+
     request_history = [{"role": msg.autor, "content": msg.contenido} for msg in request.historial]
     return use_case.answer_message(
         request.mensaje,
@@ -196,6 +206,25 @@ async def chat_with_bot_messages_stream(
 ):
     logger.info(f"Mensaje recibido en /messages/stream: {request.mensaje}")
     _enforce_rate_limits(http_request, request)
+    if not request.mensaje or not request.mensaje.strip():
+        conversation_id = request.conversation_id or use_case.create_conversation()
+
+        def empty_events():
+            yield format_sse_event("token", {"content": EMPTY_MESSAGE_REPLY})
+            yield format_sse_event(
+                "metadata",
+                {
+                    "conversation_id": conversation_id,
+                    "sources": [],
+                    "latency_ms": 0,
+                    "retrieval_ms": 0,
+                    "inference_ms": 0,
+                },
+            )
+            yield format_sse_event("done", {"status": "completed"})
+
+        return StreamingResponse(empty_events(), media_type="text/event-stream")
+
     if not use_case.is_llm_available():
         def unavailable_events():
             yield format_sse_event("error", {"detail": "LLM provider is not available. Please try again later."})

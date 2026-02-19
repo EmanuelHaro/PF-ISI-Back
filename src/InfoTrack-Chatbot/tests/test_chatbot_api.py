@@ -155,6 +155,14 @@ def test_chatbot_message_canonical_endpoint():
     assert response.json()["respuesta_bot"] == "echo:hola 2"
 
 
+def test_chatbot_message_empty_returns_direct_hint():
+    client = create_test_client()
+    payload = {"historial": [], "mensaje": "   "}
+    response = client.post("/chatbot/messages", json=payload)
+    assert response.status_code == 200
+    assert response.json()["respuesta_bot"] == "Escribí una consulta sobre turnos, trámites o requisitos."
+
+
 def test_chatbot_message_streaming_endpoint():
     client = create_test_client()
     payload = {"historial": [], "mensaje": "hola stream", "conversation_id": "conv-stream"}
@@ -168,6 +176,18 @@ def test_chatbot_message_streaming_endpoint():
     assert "event: metadata" in stream_text
     assert "\"conversation_id\": \"conv-stream\"" in stream_text
     assert "\"sources\": [\"faq-1\"]" in stream_text
+    assert "event: done" in stream_text
+
+
+def test_chatbot_message_streaming_empty_returns_hint():
+    client = create_test_client()
+    payload = {"historial": [], "mensaje": " "}
+
+    with client.stream("POST", "/chatbot/messages/stream", json=payload) as response:
+        assert response.status_code == 200
+        stream_text = "".join(chunk for chunk in response.iter_text())
+
+    assert "Escribí una consulta sobre turnos, trámites o requisitos." in stream_text
     assert "event: done" in stream_text
 
 
