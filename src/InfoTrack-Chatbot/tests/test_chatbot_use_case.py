@@ -1,4 +1,3 @@
-import pytest
 from application.use_cases.chatbot_use_case import ChatbotUseCase
 
 
@@ -105,6 +104,19 @@ def test_non_greeting_goes_to_llm():
     assert isinstance(result["retrieval_ms"], int)
 
 
+def test_simple_greeting_with_existing_history_does_not_repeat_welcome():
+    use_case = create_chatbot_use_case()
+    existing_history = [{"role": "bot", "content": "¡Hola! Soy Uteniano 😎. ¿En qué puedo ayudarte hoy?"}]
+
+    result = use_case.answer_message("Hola", "test-conv-7", request_history=existing_history)
+
+    assert result["conversation_id"] == "test-conv-7"
+    assert "contame tu consulta" in result["answer"].lower()
+    assert result["sources"] == []
+    assert result["retrieval_ms"] == 0
+    assert result["inference_ms"] == 0
+
+
 def test_is_simple_greeting_detection():
     use_case = create_chatbot_use_case()
     
@@ -131,6 +143,11 @@ def test_is_simple_greeting_detection():
     
     is_simple, response = use_case._is_simple_greeting_or_language_question("Buenos días")
     assert is_simple is True
+
+    # Mixed greeting + intent should be treated as intent, not simple greeting
+    is_simple, response = use_case._is_simple_greeting_or_language_question("Hola, ¿cómo me inscribo?")
+    assert is_simple is False
+    assert response is None
     
     # Test non-greetings
     is_simple, response = use_case._is_simple_greeting_or_language_question("What is the enrollment process?")
@@ -140,3 +157,20 @@ def test_is_simple_greeting_detection():
     is_simple, response = use_case._is_simple_greeting_or_language_question("¿Cómo me inscribo?")
     assert is_simple is False
     assert response is None
+
+
+def test_message_limit_uses_sliding_window_without_error():
+    use_case = create_chatbot_use_case()
+    use_case.max_user_messages = 1
+
+    result = use_case.answer_message(
+        "Hola",
+        "test-conv-8",
+        request_history=[
+            {"autor": "usuario", "contenido": "hola previa"},
+            {"autor": "bot", "contenido": "respuesta previa"},
+        ],
+    )
+
+    assert result["conversation_id"] == "test-conv-8"
+    assert "contame tu consulta" in result["answer"].lower()
