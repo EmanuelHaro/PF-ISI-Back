@@ -15,7 +15,8 @@ class FakeLLMProvider:
 
 class FakeVectorStore:
     def query(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
-        return []
+        del query, retrieve_quantity, metadata_filter
+        return [{"id_faq": "1", "pregunta": "turno", "respuesta": "info"}]
 
     def get_by_id(self, document_id: str) -> list[dict]:
         return []
@@ -43,6 +44,19 @@ def create_chatbot_use_case():
     return ChatbotUseCase(
         llm_provider=FakeLLMProvider(),
         vector_store=FakeVectorStore(),
+        chat_history_store=FakeChatHistoryStore(),
+    )
+
+
+def create_chatbot_use_case_with_empty_context():
+    class EmptyVectorStore(FakeVectorStore):
+        def query(self, query: str, retrieve_quantity: int | None, metadata_filter: dict | None) -> list[dict]:
+            del query, retrieve_quantity, metadata_filter
+            return []
+
+    return ChatbotUseCase(
+        llm_provider=FakeLLMProvider(),
+        vector_store=EmptyVectorStore(),
         chat_history_store=FakeChatHistoryStore(),
     )
 
@@ -106,6 +120,16 @@ def test_non_greeting_goes_to_llm():
     # This should go through the normal LLM flow, not the quick greeting response
     # The retrieval_ms should not be 0 since it queries the vector store
     assert isinstance(result["retrieval_ms"], int)
+    assert result["inference_ms"] >= 0
+
+
+def test_out_of_scope_without_context_returns_domain_scope_message():
+    use_case = create_chatbot_use_case_with_empty_context()
+    result = use_case.answer_message("Recomienda un libro de c#", "test-conv-9")
+
+    assert result["conversation_id"] == "test-conv-9"
+    assert "utn-frt" in result["answer"].lower()
+    assert result["inference_ms"] == 0
 
 
 def test_simple_greeting_with_existing_history_does_not_repeat_welcome():
@@ -178,3 +202,13 @@ def test_message_limit_uses_sliding_window_without_error():
 
     assert result["conversation_id"] == "test-conv-8"
     assert "contame tu consulta" in result["answer"].lower()
+
+
+def test_ack_without_intent_with_history_returns_domain_scope_message():
+    use_case = create_chatbot_use_case()
+    existing_history = [{"role": "user", "content": "hola"}, {"role": "assistant", "content": "ok"}]
+
+    result = use_case.answer_message("wow", "test-conv-10", request_history=existing_history)
+
+    assert result["conversation_id"] == "test-conv-10"
+    assert "utn-frt" in result["answer"].lower()
