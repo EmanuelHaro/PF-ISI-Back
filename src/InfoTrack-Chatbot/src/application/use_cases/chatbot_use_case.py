@@ -87,9 +87,9 @@ class ChatbotUseCase:
             "💙 A veces el código no es solo código.\n"
             "Es noches largas, apuntes gastados, mates fríos y volver a empezar cuando parecía imposible.\n"
             "Es estudiar mientras la vida pasa, caerse, levantarse y seguir.\n"
-            "Este software fue hecho con amor, esfuerzo y años de sacrificio por:\n"
+            "Este software fue hecho con amor y esfuerzo por:\n"
             "Lucas Depetris, Daniela Diaz, Emanuel Haro, Maribel Masucci y Fabian Cobos.\n"
-            "Si llegaste hasta acá, ojalá este mensaje te recuerde que todo valió la pena. ✨"
+            "Estamos a un paso de recibirnos, y cada línea de este proyecto lleva un pedacito de ese sueño. ✨"
         )
         self.easter_egg_hint_reply = (
             "🕵️‍♂️ Acertijo: hubo un equipo que arrancó haciendo videojuegos de lengua de señas 🎮🤟\n"
