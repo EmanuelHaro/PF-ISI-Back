@@ -190,7 +190,7 @@ class ChatbotUseCase:
 
     def _is_ludem_easter_egg_trigger(self, message: str) -> bool:
         normalized = self._normalize_message(message)
-        return normalized in {"ludem software", "ludemco"}
+        return normalized == "ludem software"
 
     def _is_ludem_easter_egg_hint_request(self, message: str) -> bool:
         normalized = self._normalize_message(message)
