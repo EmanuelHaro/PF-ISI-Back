@@ -428,3 +428,11 @@ def test_router_can_skip_retrieval_for_direct_response():
     assert use_case._test_vector_store.last_query is None
     assert result["inference_ms"] >= 0
 
+
+def test_short_domain_query_prefers_retrieval_without_router():
+    use_case = create_chatbot_use_case()
+
+    result = use_case.answer_message("tutora", "test-conv-24")
+
+    assert result["conversation_id"] == "test-conv-24"
+    assert use_case._test_vector_store.last_query == "tutora"

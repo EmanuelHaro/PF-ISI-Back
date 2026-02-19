@@ -174,6 +174,40 @@ class ChatbotUseCase:
     def _assistant_identity_reply(self, message: str) -> str:
         return self.assistant_identity_reply_en if self._looks_english(message) else self.assistant_identity_reply_es
 
+    def _has_domain_signal(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        words = set(normalized.split())
+        domain_markers = {
+            "utn",
+            "frt",
+            "infotrack",
+            "tramite",
+            "tramites",
+            "trámite",
+            "trámites",
+            "turno",
+            "turnos",
+            "legajo",
+            "inscripcion",
+            "inscripción",
+            "equivalencias",
+            "correlativas",
+            "cursado",
+            "materia",
+            "materias",
+            "alumnos",
+            "documento",
+            "documentos",
+            "tutor",
+            "tutora",
+            "tutores",
+            "tutoria",
+            "tutoría",
+            "proyecto",
+            "final",
+        }
+        return len(words.intersection(domain_markers)) > 0
+
     def _is_out_of_scope_query(self, message: str) -> bool:
         normalized = self._normalize_message(message)
         words = set(normalized.split())
@@ -516,6 +550,19 @@ class ChatbotUseCase:
         return None
 
     def _decide_retrieval_action(self, message: str, history: list[dict]) -> RetrievalDecision:
+        normalized = self._normalize_message(message)
+        words = normalized.split()
+        is_greeting, _ = self._is_simple_greeting_or_language_question(message)
+        if (
+            words
+            and len(words) <= 3
+            and self._has_domain_signal(message)
+            and not is_greeting
+            and not self._is_ack_without_intent(message)
+            and not self._is_out_of_scope_query(message)
+        ):
+            return RetrievalDecision(action="retrieve", query=message)
+
         if not self.llm_provider.is_available():
             return RetrievalDecision(action="retrieve", query=message)
 
