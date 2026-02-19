@@ -52,6 +52,18 @@ public class FilaRepository : IFilaRepository
         return entity == null ? null : Map(entity);
     }
 
+    public async Task<FilaVirtual?> ObtenerFilaPorDeviceIdAsync(string deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId)) return null;
+
+        var entity = await _dbContext.FilasVirtuales
+            .AsNoTracking()
+            .Include(f => f.Turno)
+            .FirstOrDefaultAsync(f => f.Turno != null && f.Turno.DeviceId == deviceId);
+
+        return entity == null ? null : Map(entity);
+    }
+
     public async Task<FilaVirtual?> ObtenerPorTurnoIdAsync(int idTurno)
     {
         var entity = await _dbContext.FilasVirtuales
@@ -98,6 +110,7 @@ public class FilaRepository : IFilaRepository
             IdTurno = dto.IdTurno,
             NombreTurno = dto.NombreTurno,
             PublicToken = dto.PublicToken,
+            DeviceId = dto.DeviceId,
             Legajo = dto.Legajo,
             FechaDeCreacion = dto.FechaDeCreacion,
             FechaUltimaModificacion = dto.FechaUltimaModificacion,

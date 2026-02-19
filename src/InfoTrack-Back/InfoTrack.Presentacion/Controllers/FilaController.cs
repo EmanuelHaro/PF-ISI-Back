@@ -26,7 +26,12 @@ namespace InfoTrack.Presentacion.Controllers
         {
             try
             {
-                var respuesta = await _filaServicio.AgregarTurnoAFila(request.Legajo, request.IdTramite);
+                if (string.IsNullOrWhiteSpace(request.DeviceId))
+                {
+                    return BadRequestProblem("DeviceId es requerido.");
+                }
+
+                var respuesta = await _filaServicio.AgregarTurnoAFila(request.Legajo, request.IdTramite, request.DeviceId);
                 var response = new TurnoResponse()
                 {
                     PublicToken = respuesta.PublicToken,
@@ -268,6 +273,7 @@ namespace InfoTrack.Presentacion.Controllers
         //[Required]
         public double? Legajo { get; init; }
         public int IdTramite { get; init; }
+        public string? DeviceId { get; init; }
     }
 
     public record TurnoResponse

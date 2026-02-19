@@ -28,8 +28,17 @@ public class FilaServicio : IFilaServicio
         _turnosTimeZone = ResolveTurnosTimeZone(configuration["Turnos:TimeZoneId"]);
     }
 
-    public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite)
+    public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId)
     {
+        if (!string.IsNullOrWhiteSpace(deviceId))
+        {
+            var turnoEnFilaPorDispositivo = await _filaRepository.ObtenerFilaPorDeviceIdAsync(deviceId);
+            if (turnoEnFilaPorDispositivo != null)
+            {
+                throw new TaskCanceledException("Este dispositivo ya tiene un turno activo en la fila.");
+            }
+        }
+
         var turnoConLegajoEnFila = await _filaRepository.ObtenerFilaPorLegajoAsync(legajo);
         if (turnoConLegajoEnFila != null)
         {
@@ -46,6 +55,7 @@ public class FilaServicio : IFilaServicio
         {
             NombreTurno = await GenerarNumeroTurnoAsync(),
             Legajo = legajo,
+            DeviceId = deviceId,
             IdTramite = tramite.IdTramite,
             IdEstadoTurno = (int)IdEstadoTurno.Pendiente,
             FechaDeCreacion = SystemClock.UtcNow,
