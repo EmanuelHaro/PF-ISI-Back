@@ -44,7 +44,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -58,7 +58,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -73,7 +73,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -88,7 +88,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -103,7 +103,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -118,7 +118,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -129,7 +129,7 @@ namespace InfoTrack.Presentacion.Controllers
             {
                 if (request == null || string.IsNullOrWhiteSpace(request.PublicToken))
                 {
-                    return BadRequest("PublicToken es requerido.");
+                    return BadRequestProblem("PublicToken es requerido.");
                 }
 
                 await _filaServicio.CancelarTurnoPorPublicToken(request.PublicToken);
@@ -137,7 +137,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
         [HttpGet]
@@ -162,7 +162,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -173,7 +173,7 @@ namespace InfoTrack.Presentacion.Controllers
             {
                 if (string.IsNullOrWhiteSpace(publicToken))
                 {
-                    return BadRequest("PublicToken es requerido.");
+                    return BadRequestProblem("PublicToken es requerido.");
                 }
 
                 var respuesta = await _filaServicio.CantidadPersonasAdelantePorPublicTokenAsync(publicToken);
@@ -181,7 +181,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -190,7 +190,7 @@ namespace InfoTrack.Presentacion.Controllers
         {
             if (legajo <= 0)
             {
-                return BadRequest("Legajo inválido.");
+                return BadRequestProblem("Legajo inválido.");
             }
 
             var disponible = await _filaServicio.LegajoDisponibleAsync(legajo);
@@ -212,7 +212,7 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
 
@@ -226,7 +226,7 @@ namespace InfoTrack.Presentacion.Controllers
                 {
                     if (string.IsNullOrWhiteSpace(request?.PublicToken) || string.IsNullOrWhiteSpace(request?.Telefono))
                     {
-                        return BadRequest("IdTurno o PublicToken junto con Telefono son requeridos.");
+                        return BadRequestProblem("IdTurno o PublicToken junto con Telefono son requeridos.");
                     }
                 }
 
@@ -237,13 +237,16 @@ namespace InfoTrack.Presentacion.Controllers
                 if (resultado)
                     return Ok(new { mensaje = "Teléfono registrado correctamente" });
 
-                return BadRequest("No se pudo registrar el teléfono");
+                return BadRequestProblem("No se pudo registrar el teléfono");
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
+
+        private IActionResult BadRequestProblem(string detail) =>
+            Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad Request", detail: detail);
 
     }
     public record RegistrarTelefonoRequest
@@ -280,4 +283,5 @@ namespace InfoTrack.Presentacion.Controllers
        // public int IdTramite { get; set; }
         public string? Tramite { get; set; }
     }
+
 }
