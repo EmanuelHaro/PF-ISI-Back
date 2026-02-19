@@ -549,6 +549,26 @@ class ChatbotUseCase:
         }
         return any(marker in normalized for marker in first_markers)
 
+    def _is_memory_recall_candidate(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        if not normalized:
+            return False
+        explicit_markers = {
+            "que mensaje te mande",
+            "que te mande antes",
+            "cual era esa consulta",
+            "cual fue mi mensaje",
+            "mensaje anterior",
+            "al principio",
+            "primer mensaje",
+            "el primero cual fue",
+        }
+        if any(marker in normalized for marker in explicit_markers):
+            return True
+        # Tolerate minor typos around "recordar/recuerdas" while requiring
+        # reference to previous context.
+        return ("recu" in normalized and ("antes" in normalized or "hablamos" in normalized))
+
     def _memory_recall_reply(self, history: list[dict], message: str) -> str:
         if self._is_first_message_recall_request(message):
             first = self._first_user_message(history, current_message=message)
@@ -636,27 +656,23 @@ class ChatbotUseCase:
                 "retrieval_ms": 0,
             }
 
-        identity_candidate = self._is_identity_meta_candidate(message)
-        should_use_llm_router = has_prior_context or identity_candidate
-        if should_use_llm_router:
-            llm_context_route = self._route_contextual_followup_with_llm(message=message, history=history)
-            if llm_context_route is not None:
-                _, answer = llm_context_route
-                return {
-                    "type": "direct",
-                    "conversation_id": conversation_id,
-                    "answer": answer,
-                    "sources": [],
-                    "retrieval_ms": 0,
-                }
-            if identity_candidate:
-                return {
-                    "type": "direct",
-                    "conversation_id": conversation_id,
-                    "answer": self._assistant_identity_reply(message),
-                    "sources": [],
-                    "retrieval_ms": 0,
-                }
+        if has_prior_context and self._is_memory_recall_candidate(message):
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": self._memory_recall_reply(history, message),
+                "sources": [],
+                "retrieval_ms": 0,
+            }
+
+        if self._is_identity_meta_candidate(message):
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": self._assistant_identity_reply(message),
+                "sources": [],
+                "retrieval_ms": 0,
+            }
 
         history_text = "\n".join(
             [
