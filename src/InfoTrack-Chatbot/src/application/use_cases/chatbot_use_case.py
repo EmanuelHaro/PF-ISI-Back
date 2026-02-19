@@ -109,6 +109,71 @@ class ChatbotUseCase:
     def _domain_scope_reply(self, message: str) -> str:
         return self.domain_scope_reply_en if self._looks_english(message) else self.domain_scope_reply_es
 
+    def _is_out_of_scope_query(self, message: str) -> bool:
+        normalized = self._normalize_message(message)
+        words = set(normalized.split())
+        if not words:
+            return False
+
+        domain_keywords = {
+            "utn",
+            "frt",
+            "infotrack",
+            "tramite",
+            "tramites",
+            "trámite",
+            "trámites",
+            "turno",
+            "turnos",
+            "legajo",
+            "inscripcion",
+            "inscripción",
+            "equivalencias",
+            "correlativas",
+            "cursado",
+            "materia",
+            "materias",
+            "departamento",
+            "alumnos",
+            "faq",
+            "faqs",
+            "documento",
+            "documentos",
+            "certificado",
+        }
+
+        off_topic_keywords = {
+            "libro",
+            "libros",
+            "book",
+            "books",
+            "quijote",
+            "novela",
+            "novelas",
+            "capitulo",
+            "capítulo",
+            "resumen",
+            "summary",
+            "poema",
+            "poesía",
+            "poesia",
+            "receta",
+            "recetas",
+            "pelicula",
+            "películas",
+            "peliculas",
+            "musica",
+            "música",
+            "clima",
+            "weather",
+            "cancion",
+            "canción",
+        }
+
+        mentions_domain = len(words.intersection(domain_keywords)) > 0
+        mentions_off_topic = len(words.intersection(off_topic_keywords)) > 0
+        return mentions_off_topic and not mentions_domain
+
     def _is_ack_without_intent(self, message: str) -> bool:
         normalized = self._normalize_message(message)
         if not normalized:
@@ -187,6 +252,15 @@ class ChatbotUseCase:
         has_prior_context = bool(history)
 
         if has_prior_context and self._is_ack_without_intent(message):
+            return {
+                "type": "direct",
+                "conversation_id": conversation_id,
+                "answer": self._domain_scope_reply(message),
+                "sources": [],
+                "retrieval_ms": 0,
+            }
+
+        if self._is_out_of_scope_query(message):
             return {
                 "type": "direct",
                 "conversation_id": conversation_id,
