@@ -24,8 +24,11 @@ namespace InfoTrack.Presentacion.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequestProblem(ex.Message);
             }
         }
+
+        private IActionResult BadRequestProblem(string detail) =>
+            Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad Request", detail: detail);
     }
 }
