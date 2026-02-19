@@ -8,7 +8,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, JSONResponse
 
+from application.use_cases.faq_use_case import FaqUseCase
 from config.database import create_db_and_tables
+from config.database import SessionLocal, get_engine
+from infrastructure.repositories.factory import (
+    build_faq_repository,
+    build_faq_vector_sync_repository,
+)
+from infrastructure.vector.factory import build_vector_store
 from models.chat_message import ChatMessage  # noqa: F401
 from models.faq import FAQ  # noqa: F401
 from models.faq_vector_sync_task import FAQVectorSyncTask  # noqa: F401
@@ -44,6 +51,7 @@ app.include_router(chatbot_router)
 
 _vector_sync_stop_event = asyncio.Event()
 _vector_sync_task = None
+FAQ_REINDEX_ON_STARTUP = os.getenv("FAQ_REINDEX_ON_STARTUP", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 PROBLEM_TYPE_BY_STATUS = {
     400: "https://tools.ietf.org/html/rfc7231#section-6.5.1",
@@ -96,6 +104,29 @@ def _build_problem_details(
 @app.on_event("startup")
 async def on_startup():
     create_db_and_tables()
+    logger = get_logging_service()
+    if FAQ_REINDEX_ON_STARTUP:
+        db = SessionLocal(bind=get_engine())
+        try:
+            faq_use_case = FaqUseCase(
+                faq_repository=build_faq_repository(db),
+                vector_store=build_vector_store(),
+                sync_repository=build_faq_vector_sync_repository(db),
+            )
+            total_faqs = len(faq_use_case.list_faqs())
+            if total_faqs > 0:
+                result = await faq_use_case.reindex_all_faqs()
+                logger.info(
+                    "Startup FAQ reindex finished: "
+                    f"total={result['total']} indexed={result['indexed']} failed={result['failed']}"
+                )
+            else:
+                logger.info("Startup FAQ reindex skipped: no FAQs in DB.")
+        except Exception as error:  # pylint: disable=broad-except
+            logger.error(f"Startup FAQ reindex failed: {error}")
+        finally:
+            db.close()
+
     global _vector_sync_task
     _vector_sync_task = asyncio.create_task(run_vector_sync_worker(_vector_sync_stop_event))
 
