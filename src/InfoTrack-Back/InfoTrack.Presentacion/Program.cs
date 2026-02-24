@@ -128,7 +128,10 @@ if (migrateOnly || migrateOnStartup)
     using var serviceScope = app.Services.CreateScope();
     var context = serviceScope.ServiceProvider.GetRequiredService<DBInfotrackContext>();
     context.Database.Migrate();
+
     DbSeeder.SeedAdminUser(context, builder.Configuration);
+    DbSeeder.SeedTramites(context);
+    DbSeeder.SeedEstadosTurno(context);
 }
 
 if (migrateOnly)
