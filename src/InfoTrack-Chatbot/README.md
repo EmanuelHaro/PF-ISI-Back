@@ -2,7 +2,7 @@
 
 API de chatbot y FAQs para InfoTrack (FastAPI), con arquitectura en capas, historial persistido y soporte SSE.
 
-## Requisitos
+## Requisitos (modo standalone)
 
 - Python 3.11 o 3.12
 - `uv`
@@ -21,7 +21,7 @@ Copiar `.env.example` a `.env` y ajustar:
   - `LLM_PROVIDER=ollama|openai`
   - `OLLAMA_MODEL` o `OPENAI_API_KEY` + `OPENAI_MODEL`
 
-## Ejecución local
+## Ejecución local (solo chatbot, sin compose raíz)
 
 ```bash
 uv sync
@@ -29,15 +29,20 @@ cd src
 uv run uvicorn main:app --reload --host 0.0.0.0 --port 8080
 ```
 
-API disponible en `http://localhost:8080/api/v1`.
+API disponible en `http://localhost:8080`.
+
+Health:
+
+```bash
+curl http://localhost:8080/health
+```
 
 ## Endpoints de chat
 
-- `POST /api/v1/chatbot/messages`: respuesta normal JSON.
-- `POST /api/v1/chatbot/messages/stream`: respuesta SSE (`text/event-stream`) con eventos:
-  - `token`
-  - `metadata`
-  - `done`
+- `POST /chatbot/`: respuesta JSON estándar.
+- `POST /chatbot/stream`: respuesta SSE (`text/event-stream`).
+- `GET /faq`: listado de FAQs.
+- `GET /health`: health check.
 
 ## Tests
 
@@ -45,12 +50,18 @@ API disponible en `http://localhost:8080/api/v1`.
 uv run pytest
 ```
 
-## Docker (fase posterior)
+## Docker Compose (stack completo recomendado)
+
+Desde la raíz del repo `PF-ISI-Back`:
 
 ```bash
-docker compose up --build
+cp .env.example .env
+docker compose up -d --build chatbot-api
 ```
 
 Servicios:
-- `chatbot-api` en `http://localhost:8080`
-- `postgres` en `localhost:5432`
+
+- `chatbot-init`: crea tablas internas del chatbot (si faltan).
+- `chatbot-api`: API en `http://localhost:8080`.
+
+El compose raíz usa SQL Server compartido (no postgres en ese flujo).

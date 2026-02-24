@@ -19,11 +19,47 @@ API REST de InfoTrack (autenticación, turnos, fila, trámites, estados y notifi
 - `InfoTrack.Dominio`: entidades y DTOs
 - `InfoTrack.Presentacion.Tests`: tests unitarios/integración
 
+## Levantar desde cero (recomendado)
+
+Desde la raíz del monorepo `PF-ISI-Back`:
+
+```bash
+cp .env.example .env
+```
+
+Completar al menos:
+
+- `SA_PASSWORD`
+- `JWT_SECRET_KEY`
+
+Luego levantar:
+
+```bash
+docker compose up -d --build
+```
+
+Verificación:
+
+- Health backend: `http://localhost:5132/health`
+- Swagger backend: `http://localhost:5132/swagger/index.html`
+- Health chatbot: `http://localhost:8080/health`
+
+## Contenedores y orden de arranque
+
+`docker-compose.yml` (raíz) orquesta este flujo:
+
+1. `sqlserver`: levanta SQL Server.
+2. `sql-init`: crea DBs si no existen (`BACKEND_DB_NAME`, `CHATBOT_DB_NAME`).
+3. `backend-migrate`: ejecuta migraciones EF Core del backend (`--migrate-only`).
+4. `chatbot-init`: crea tablas del chatbot (si faltan).
+5. `backend-net`: inicia API .NET.
+6. `chatbot-api`: inicia API Python del chatbot.
+
 ## Variables de entorno (runtime)
 
-Mínimas para producción:
+Mínimas:
 
-- `ConnectionStrings__InfoTrackConnection`
+- `ConnectionStrings__InfoTrackConnection` (la arma compose en local)
 - `JwtConfig__key`
 
 Opcionales / recomendadas:
@@ -37,27 +73,26 @@ Opcionales / recomendadas:
 - `WhatsAppMeta__TemplateName` (default: `aviso_turno_ventanilla`)
 - `WhatsAppMeta__LanguageCode` (default: `es_AR`)
 
-## Ejecutar local con Docker Compose (recomendado)
+En local con compose, la mayoría se inyecta desde `.env` raíz.
 
-Desde la raíz del repo `PF-ISI-Back`:
+## Seed y provisioning
 
-```bash
-docker compose up -d --build backend-net
-```
+- SQL (`sql-init`):
+  - Crea bases si no existen.
+  - No crea tablas de negocio del backend.
+- Backend (`backend-migrate`):
+  - Aplica migraciones EF Core para crear/actualizar esquema.
+- Chatbot (`chatbot-init`):
+  - Crea sus tablas internas en `KnowledgeBaseDB` si no existen.
+- Seed admin backend (`backend-net`):
+  - Controlado por:
+    - `SEED_ADMIN_ENABLED=true|false`
+    - `SEED_ADMIN_USERNAME`
+    - `SEED_ADMIN_PASSWORD`
+  - Si está habilitado, crea el admin inicial si no existe.
+  - Recomendación: usarlo solo para bootstrap inicial y luego deshabilitarlo.
 
-Health:
-
-```bash
-curl http://localhost:5132/health
-```
-
-Swagger:
-
-```bash
-http://localhost:5132/swagger/index.html
-```
-
-## Ejecutar migraciones
+## Migraciones manuales
 
 El contenedor soporta modo migración:
 
@@ -65,7 +100,7 @@ El contenedor soporta modo migración:
 dotnet InfoTrack.Presentacion.dll --migrate-only
 ```
 
-En `docker-compose.yml` ya existe el servicio `backend-migrate` para este flujo.
+En compose ya existe `backend-migrate` para este flujo automático.
 
 ## CI/CD
 
