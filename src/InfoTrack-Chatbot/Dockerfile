@@ -22,7 +22,6 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev
 
 COPY src ./src
-COPY queries ./queries
 
 WORKDIR /app/src
 
