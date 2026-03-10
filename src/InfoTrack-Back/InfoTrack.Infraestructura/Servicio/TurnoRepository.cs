@@ -162,6 +162,13 @@ public class TurnoRepository : ITurnoRepository
 
         entity.IdEstadoTurno = idEstadoTurno;
         entity.FechaUltimaModificacion = fechaUltimaModificacionUtc;
+
+        if (idEstadoTurno == (int)IdEstadoTurno.Atendiendo && entity.FechaInicioAtencion == null)
+        {
+            entity.FechaInicioAtencion = fechaUltimaModificacionUtc;
+        }
+
+
         await _dbContext.SaveChangesAsync();
         return true;
     }
@@ -187,6 +194,7 @@ public class TurnoRepository : ITurnoRepository
             Legajo = dto.Legajo,
             FechaDeCreacion = dto.FechaDeCreacion,
             FechaUltimaModificacion = dto.FechaUltimaModificacion,
+            FechaInicioAtencion = dto.FechaInicioAtencion,
             IdEstadoTurno = dto.IdEstadoTurno,
             IdTramite = dto.IdTramite,
             Telefono = dto.Telefono,

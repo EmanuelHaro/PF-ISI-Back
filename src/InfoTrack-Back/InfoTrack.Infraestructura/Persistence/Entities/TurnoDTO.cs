@@ -22,7 +22,7 @@ namespace InfoTrack.Infraestructura.Persistence.Entities
         public double Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }
-
+        public DateTime? FechaInicioAtencion { get; set; }
 
 
         public int IdEstadoTurno { get; set; }

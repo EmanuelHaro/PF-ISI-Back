@@ -18,7 +18,7 @@ namespace InfoTrack.Dominio.Models
         public double? Legajo { get; set; }
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }
-
+        public DateTime? FechaInicioAtencion { get; set; }
 
         public int IdEstadoTurno { get; set; }
         public virtual EstadoTurno? EstadoTurno { get; set; }
