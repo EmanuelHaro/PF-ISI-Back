@@ -114,6 +114,8 @@ public class FilaRepository : IFilaRepository
             Legajo = dto.Legajo,
             FechaDeCreacion = dto.FechaDeCreacion,
             FechaUltimaModificacion = dto.FechaUltimaModificacion,
+            FechaInicioAtencion = dto.FechaInicioAtencion,
+            MotivoCancelacion = dto.MotivoCancelacion,
             IdEstadoTurno = dto.IdEstadoTurno,
             IdTramite = dto.IdTramite,
             Telefono = dto.Telefono,

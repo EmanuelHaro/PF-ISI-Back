@@ -27,6 +27,7 @@ public class TurnoRepository : ITurnoRepository
             FechaUltimaModificacion = turno.FechaUltimaModificacion,
             IdEstadoTurno = turno.IdEstadoTurno,
             IdTramite = turno.IdTramite,
+            MotivoCancelacion = turno.MotivoCancelacion,
             Telefono = turno.Telefono,
         };
 
