@@ -39,8 +39,8 @@ public class ControllersUnitTests
         public Task<Turno> AtenderTurno(int idTurno) => throw new System.NotImplementedException();
         public Task<Turno?> ObtenerTurnoEnVentanilla() => Task.FromResult<Turno?>(null);
         public Task<Turno> FinalizarAtencion() => throw new System.NotImplementedException();
-        public Task<Turno> CancelarTurno(int idTurno) => throw new System.NotImplementedException();
-        public Task<Turno> CancelarTurnoPorPublicToken(string publicToken) => throw new System.NotImplementedException();
+        public Task<Turno> CancelarTurno(int idTurno, string? motivoCancelacion = null) => throw new System.NotImplementedException();
+        public Task<Turno> CancelarTurnoPorPublicToken(string publicToken, string? motivoCancelacion = null) => throw new System.NotImplementedException();
         public Task<int> CantidadPersonasAdelanteAsync(int idTurno) => Task.FromResult(0);
         public Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken) => Task.FromResult(0);
         public Task<int> ObtenerEstadoTurno(int idTurno) => Task.FromResult(1);
