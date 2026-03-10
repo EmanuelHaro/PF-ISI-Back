@@ -148,7 +148,7 @@ public class FilaServicio : IFilaServicio
         return await _turnoRepository.ObtenerPorIdAsync(idTurno) ?? throw new TaskCanceledException("No se encontro al turno");
     }
 
-    public async Task<Turno> CancelarTurnoPorPublicToken(string publicToken)
+    public async Task<Turno> CancelarTurnoPorPublicToken(string publicToken, string? motivoCancelacion = null)
     {
         var turno = await _turnoRepository.ObtenerPorPublicTokenAsync(publicToken);
         if (turno == null)
@@ -156,7 +156,7 @@ public class FilaServicio : IFilaServicio
             throw new TaskCanceledException("No se encontro al turno");
         }
 
-        return await CancelarTurno(turno.IdTurno);
+        return await CancelarTurno(turno.IdTurno,motivoCancelacion);
     }
 
     public async Task<Turno> FinalizarAtencion()

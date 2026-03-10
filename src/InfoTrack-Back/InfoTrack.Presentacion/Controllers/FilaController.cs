@@ -171,7 +171,8 @@ namespace InfoTrack.Presentacion.Controllers
                     return BadRequestProblem("PublicToken es requerido.");
                 }
 
-                await _filaServicio.CancelarTurnoPorPublicToken(request.PublicToken);
+                // 👇 LA MAGIA: Le pasamos el motivo al servicio
+                await _filaServicio.CancelarTurnoPorPublicToken(request.PublicToken, request.Motivo);
                 return Ok();
             }
             catch (Exception ex)
@@ -313,6 +314,7 @@ namespace InfoTrack.Presentacion.Controllers
     public record CancelarTurnoPublicoRequest
     {
         public string? PublicToken { get; init; }
+        public string? Motivo { get; set; }
     }
 
 
