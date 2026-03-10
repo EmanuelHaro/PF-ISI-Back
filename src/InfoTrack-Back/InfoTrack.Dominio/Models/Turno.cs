@@ -28,6 +28,8 @@ namespace InfoTrack.Dominio.Models
 
         public string? Telefono { get; set; }
 
+        public string? MotivoCancelacion { get; set; }
+
         //public int IdUsuario { get; set; }
         //public virtual UsuarioDTO? Usuario { get; set; }
     }

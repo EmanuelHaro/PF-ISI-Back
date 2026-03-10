@@ -16,6 +16,6 @@ public interface ITurnoRepository
     Task<int> CantidadPersonasAdelantePorPublicTokenAsync(string publicToken);
     Task<int> ObtenerEstadoTurnoAsync(int idTurno);
 
-    Task<bool> ActualizarEstadoAsync(int idTurno, int idEstadoTurno, DateTime fechaUltimaModificacionUtc);
+    Task<bool> ActualizarEstadoAsync(int idTurno, int idEstadoTurno, DateTime fechaUltimaModificacionUtc, string? motivoCancelacion = null);
     Task<bool> ActualizarTelefonoAsync(int idTurno, string? telefono);
 }

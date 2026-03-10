@@ -40,6 +40,8 @@ namespace InfoTrack.Infraestructura.Persistence.Entities
         [MaxLength(32)]
         public string? Telefono { get; set; }
 
+        public string? MotivoCancelacion { get; set; }
+
 
     }
 }

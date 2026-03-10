@@ -155,7 +155,7 @@ public class TurnoRepository : ITurnoRepository
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> ActualizarEstadoAsync(int idTurno, int idEstadoTurno, DateTime fechaUltimaModificacionUtc)
+    public async Task<bool> ActualizarEstadoAsync(int idTurno, int idEstadoTurno, DateTime fechaUltimaModificacionUtc, string? motivoCancelacion = null)
     {
         var entity = await _dbContext.Turnos.FirstOrDefaultAsync(t => t.IdTurno == idTurno);
         if (entity == null) return false;
@@ -166,6 +166,11 @@ public class TurnoRepository : ITurnoRepository
         if (idEstadoTurno == (int)IdEstadoTurno.Atendiendo && entity.FechaInicioAtencion == null)
         {
             entity.FechaInicioAtencion = fechaUltimaModificacionUtc;
+        }
+
+        if (!string.IsNullOrWhiteSpace(motivoCancelacion))
+        {
+            entity.MotivoCancelacion = motivoCancelacion;
         }
 
 
@@ -198,6 +203,7 @@ public class TurnoRepository : ITurnoRepository
             IdEstadoTurno = dto.IdEstadoTurno,
             IdTramite = dto.IdTramite,
             Telefono = dto.Telefono,
+            MotivoCancelacion = dto.MotivoCancelacion,
             EstadoTurno = dto.EstadoTurno == null
                 ? null
                 : new EstadoTurno

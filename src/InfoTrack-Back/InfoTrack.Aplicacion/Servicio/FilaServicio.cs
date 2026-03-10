@@ -120,7 +120,7 @@ public class FilaServicio : IFilaServicio
         return await _turnoRepository.ObtenerPorIdAsync(filaEnAtencion.IdTurno);
     }
 
-    public async Task<Turno> CancelarTurno(int idTurno)
+    public async Task<Turno> CancelarTurno(int idTurno, string? motivoCancelacion)
     {
         var fila = await _filaRepository.ObtenerPorTurnoIdAsync(idTurno);
         if (fila == null)
@@ -137,7 +137,8 @@ public class FilaServicio : IFilaServicio
         var actualizado = await _turnoRepository.ActualizarEstadoAsync(
             idTurno,
             (int)IdEstadoTurno.Cancelado,
-            SystemClock.UtcNow);
+            SystemClock.UtcNow,
+            motivoCancelacion);
 
         if (!actualizado)
         {

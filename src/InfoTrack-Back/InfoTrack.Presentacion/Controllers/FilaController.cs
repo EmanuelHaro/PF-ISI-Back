@@ -148,11 +148,11 @@ namespace InfoTrack.Presentacion.Controllers
 
         [HttpPut("{numTurno}/cancelar")]
         [Authorize]
-        public async Task<IActionResult> CancelarTurno(int numTurno)
+        public async Task<IActionResult> CancelarTurno(int numTurno, [FromBody] CancelarTurnoRequest request)
         {
             try
             {
-                await _filaServicio.CancelarTurno(numTurno);
+                await _filaServicio.CancelarTurno(numTurno, request?.Motivo);
                 return Ok();
             }
             catch (Exception ex)
@@ -337,6 +337,11 @@ namespace InfoTrack.Presentacion.Controllers
         //public EstadoTurno? EstadoTurno { get; set; }
        // public int IdTramite { get; set; }
         public string? Tramite { get; set; }
+    }
+
+    public class CancelarTurnoRequest
+    {
+        public string? Motivo { get; set; }
     }
 
 }
