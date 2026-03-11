@@ -29,6 +29,9 @@ public class TurnoRepository : ITurnoRepository
             IdTramite = turno.IdTramite,
             MotivoCancelacion = turno.MotivoCancelacion,
             Telefono = turno.Telefono,
+            NombreCompletoAlumno = turno.NombreCompletoAlumno,
+            CarreraAlumno = turno.CarreraAlumno,
+            ComisionAlumno = turno.ComisionAlumno
         };
 
         _dbContext.Turnos.Add(entity);
