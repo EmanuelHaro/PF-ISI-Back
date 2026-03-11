@@ -290,12 +290,10 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
         }
     };
 
-    var alumno = baseDeDatosMock.FirstOrDefault(a => (string)a.GetType().GetProperty("legajo").GetValue(a) == legajo);
+    var alumno = baseDeDatosMock.FirstOrDefault(a => a.legajo == legajo);
 
     if (alumno == null)
-    {
-        return Results.NotFound(new { mensaje = "Legajo no encontrado en el sistema académico." });
-    }
+        return Results.NotFound(new { mensaje = $"Legajo {legajo} no encontrado" });
 
     return Results.Ok(alumno);
 });

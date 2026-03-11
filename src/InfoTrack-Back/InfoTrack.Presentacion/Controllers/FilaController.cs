@@ -48,6 +48,7 @@ namespace InfoTrack.Presentacion.Controllers
                     if (respuestaSiu.IsSuccessStatusCode)
                     {
                         var jsonString = await respuestaSiu.Content.ReadAsStringAsync();
+                        Console.WriteLine("JSON del SIU: " + jsonString); // o usa _logger.LogDebug
                         using var document = System.Text.Json.JsonDocument.Parse(jsonString);
                         var root = document.RootElement;
 
