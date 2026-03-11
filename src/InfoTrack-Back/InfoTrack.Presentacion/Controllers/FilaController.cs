@@ -40,13 +40,13 @@ namespace InfoTrack.Presentacion.Controllers
 
                 try
                 {
-                    // Usamos la fábrica para crear el "teléfono"
-                    // Convertí el double? a string sin decimales
                     var legajoStr = ((long)request.Legajo!.Value).ToString();
                     var urlExterna = $"{Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{legajoStr}";
 
                     var cliente = httpClientFactory.CreateClient();
                     var respuestaSiu = await cliente.GetAsync(urlExterna);
+
+                    respuestaSiu.EnsureSuccessStatusCode();
 
                     if (respuestaSiu.IsSuccessStatusCode)
                     {
