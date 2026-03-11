@@ -206,6 +206,50 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
                 new { materia = "Inteligencia Artificial", comision = "5K1" }
             }
         },
+        new { 
+            legajo = "33440",
+            persona = new { nombres = "Lucas", apellidos = "Benítez", email = "lbenitez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Algoritmos", comision = "1K1" },
+                new { materia = "Arquitectura", comision = "1K1" },
+                new { materia = "Sistemas", comision = "1K1" }
+            }
+        },
+        new { 
+            legajo = "55120",
+            persona = new { nombres = "Julieta", apellidos = "Sánchez", email = "jsanchez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2020 },
+            inscripciones_activas = new[] {
+                new { materia = "Simulación", comision = "4K4" },
+                new { materia = "Investigación Operativa", comision = "4K4" },
+                new { materia = "Comunicaciones", comision = "4K4" }
+            }
+        },
+        new {
+            legajo = "33500",
+            persona = new { nombres = "Franco", apellidos = "Sosa", email = "fsosa@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Algoritmos y Estructuras de Datos", comision = "1K1" },
+                new { materia = "Arquitectura de Computadores", comision = "1K1" },
+                new { materia = "Sistemas y Organizaciones", comision = "1K1" }
+            }
+        },
+        new {
+            legajo = "33600",
+            persona = new { nombres = "Camila", apellidos = "Vera", email = "cvera@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Análisis Matemático I", comision = "1K1" },
+                new { materia = "Álgebra y Geometría Analítica", comision = "1K1" },
+                new { materia = "Ingeniería y Sociedad", comision = "1K1" }
+            }
+        },
 
         // --- INGENIERÍA ELÉCTRICA (Q) ---
         new {
@@ -245,6 +289,40 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
                 new { materia = "Protecciones Eléctricas", comision = "4Q1" }, // Mayoría: 4Q1 (3)
                 new { materia = "Economía", comision = "4Q2" },
                 new { materia = "Organización Industrial", comision = "4Q2" }
+            }
+        },
+        new { 
+            legajo = "42100",
+            persona = new { nombres = "Facundo", apellidos = "Ortega", email = "fortega@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IE", nombre = "Ingeniería Eléctrica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2022 },
+            inscripciones_activas = new[] {
+                new { materia = "Medidas Eléctricas", comision = "2Q2" },
+                new { materia = "Electrotecnia II", comision = "2Q2" }
+            }
+        },
+        new {
+            legajo = "53210",
+            persona = new { nombres = "Camila", apellidos = "Luna", email = "cluna@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IE", nombre = "Ingeniería Eléctrica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2018 },
+            inscripciones_activas = new[] {
+                new { materia = "Generación", comision = "5Q1" },
+                new { materia = "Transmisión", comision = "5Q1" },
+                new { materia = "Distribución", comision = "5Q1" }
+            }
+        },
+        new { 
+            legajo = "44900",
+            persona = new { nombres = "Esteban", apellidos = "Quito", email = "equito@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IE", nombre = "Ingeniería Eléctrica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2021 },
+            inscripciones_activas = new[] {
+                new { materia = "Materia A", comision = "4Q1" },
+                new { materia = "Materia B", comision = "4Q1" },
+                new { materia = "Materia C", comision = "3Q1" },
+                new { materia = "Materia D", comision = "3Q1" },
+                new { materia = "Materia E", comision = "2Q1" }
             }
         },
 
@@ -287,7 +365,58 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
                 new { materia = "Máquinas Térmicas", comision = "4S2" },
                 new { materia = "Tecnología del Calor", comision = "4S2" }
             }
+        },
+        new { 
+            legajo = "31002",
+            persona = new { nombres = "Rodrigo", apellidos = "Sosa", email = "rsosa@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Sistemas Graficos", comision = "1S2" },
+                new { materia = "Ingenieria Mecanica I", comision = "1S2" }
+            }
+        },
+        new { 
+            legajo = "48990",
+            persona = new { nombres = "Florencia", apellidos = "Méndez", email = "fmendez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2021 },
+            inscripciones_activas = new[] {
+                new { materia = "Metalurgia", comision = "4S1" },
+                new { materia = "Estabilidad III", comision = "4S1" }
+            }
+        },
+        new { 
+            legajo = "52400",
+            persona = new { nombres = "Ignacio", apellidos = "Torres", email = "itorres@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2020 },
+            inscripciones_activas = new[] {
+                new { materia = "Automotores", comision = "5S2" },
+                new { materia = "Aire Acondicionado", comision = "5S2" }
+            }
+        },
+        new { 
+            legajo = "41550",
+            persona = new { nombres = "Bautista", apellidos = "García", email = "bgarcia@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2022 },
+            inscripciones_activas = new[] {
+                new { materia = "Ensayo de Materiales", comision = "3S2" },
+                new { materia = "Metrologia", comision = "3S2" }
+            }
+        },
+        new {
+            legajo = "44111",
+            persona = new { nombres = "Damián", apellidos = "Salas", email = "dsalas@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2021 },
+            inscripciones_activas = new[] {
+                new { materia = "Materia 1", comision = "4K1" },
+                new { materia = "Materia 2", comision = "3K2" }
+            }
         }
+
     };
 
     var alumno = baseDeDatosMock.FirstOrDefault(a => a.legajo == legajo);
