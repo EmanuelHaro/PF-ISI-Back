@@ -78,7 +78,7 @@ namespace InfoTrack.Presentacion.Controllers
                 }
                 catch (Exception)
                 {
-                    // Si falla, sigue de largo y los deja en null
+                    return BadRequestProblem($"Error de red llamando al SIU: {ex.Message} | URL Intentada: {Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{request.Legajo}");
                 }
 
                 // 👇 AHORA SÍ: Le pasamos los datos a tu servicio
