@@ -24,6 +24,8 @@ namespace InfoTrack.Presentacion.Controllers
         }
 
 
+
+
         [HttpPost("AgregarTurnoAFila")]
         public async Task<IActionResult> AgregarTurnoAFila(IniciarTurnoRequest request, [FromServices] IHttpClientFactory httpClientFactory)
         {
@@ -46,38 +48,57 @@ namespace InfoTrack.Presentacion.Controllers
                     var cliente = httpClientFactory.CreateClient();
                     var respuestaSiu = await cliente.GetAsync(urlExterna);
 
-                    respuestaSiu.EnsureSuccessStatusCode();
 
                     if (respuestaSiu.IsSuccessStatusCode)
                     {
-                        var jsonString = await respuestaSiu.Content.ReadAsStringAsync();
-                        Console.WriteLine("JSON del SIU: " + jsonString); // o usa _logger.LogDebug
-                        using var document = System.Text.Json.JsonDocument.Parse(jsonString);
+                        // 1. Leemos directamente como Stream para evitar problemas de tildes (UTF-8)
+                        var stream = await respuestaSiu.Content.ReadAsStreamAsync();
+                        using var document = await System.Text.Json.JsonDocument.ParseAsync(stream);
                         var root = document.RootElement;
 
-                        var nombres = root.GetProperty("persona").GetProperty("nombres").GetString();
-                        var apellidos = root.GetProperty("persona").GetProperty("apellidos").GetString();
-                        nombreAlumno = $"{nombres} {apellidos}";
-
-                        carreraAlumno = root.GetProperty("carrera").GetProperty("nombre").GetString();
-
-                        var inscripciones = root.GetProperty("inscripciones_activas").EnumerateArray();
-                        var conteoComisiones = new Dictionary<string, int>();
-
-                        foreach (var insc in inscripciones)
+                        // 2. Mapeo seguro (TryGetProperty evita que el código explote si falta algún dato)
+                        if (root.TryGetProperty("persona", out var persona))
                         {
-                            var com = insc.GetProperty("comision").GetString();
-                            if (!string.IsNullOrEmpty(com))
+                            var nombres = persona.TryGetProperty("nombres", out var n) ? n.GetString() : "";
+                            var apellidos = persona.TryGetProperty("apellidos", out var a) ? a.GetString() : "";
+                            nombreAlumno = $"{nombres} {apellidos}".Trim();
+                        }
+
+                        if (root.TryGetProperty("carrera", out var carrera))
+                        {
+                            carreraAlumno = carrera.TryGetProperty("nombre", out var c) ? c.GetString() : null;
+                        }
+
+                        // 3. Nueva lógica de Comisiones (Mayoría y Desempate)
+                        if (root.TryGetProperty("inscripciones_activas", out var inscripciones))
+                        {
+                            var listaComisiones = new List<string>();
+
+                            // Juntamos todas las comisiones en las que está inscripto
+                            foreach (var insc in inscripciones.EnumerateArray())
                             {
-                                if (conteoComisiones.ContainsKey(com)) conteoComisiones[com]++;
-                                else conteoComisiones[com] = 1;
+                                if (insc.TryGetProperty("comision", out var comElement))
+                                {
+                                    var com = comElement.GetString();
+                                    if (!string.IsNullOrWhiteSpace(com))
+                                    {
+                                        listaComisiones.Add(com.Trim());
+                                    }
+                                }
+                            }
+
+                            if (listaComisiones.Any())
+                            {
+                                comisionAlumno = listaComisiones
+                                    .GroupBy(c => c)
+                                    .OrderByDescending(g => g.Count()) //  Regla 1: La que tenga más materias
+                                    .ThenByDescending(g => g.Key)      //  Regla 2 (Desempate): La del número más alto ('4k1' le gana a '3k2')
+                                    .Select(g => g.Key)
+                                    .FirstOrDefault();
                             }
                         }
 
-                        if (conteoComisiones.Any())
-                        {
-                            comisionAlumno = conteoComisiones.OrderByDescending(c => c.Value).First().Key;
-                        }
+                        Console.WriteLine($"DEBUG SIU: Mapeo exitoso -> Nombre: {nombreAlumno} | Carrera: {carreraAlumno} | Comision calculada: {comisionAlumno}");
                     }
                     else
                     {
@@ -89,7 +110,6 @@ namespace InfoTrack.Presentacion.Controllers
                     return BadRequestProblem($"Error de red llamando al SIU: {ex.Message} | URL Intentada: {Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{request.Legajo}");
                 }
 
-                // 👇 AHORA SÍ: Le pasamos los datos a tu servicio
                 var respuesta = await _filaServicio.AgregarTurnoAFila(
                     request.Legajo,
                     request.IdTramite,
@@ -117,6 +137,7 @@ namespace InfoTrack.Presentacion.Controllers
                 return BadRequestProblem(ex.Message);
             }
         }
+
 
         [HttpDelete("{IdfilaVirtual}")]
         public async Task<IActionResult> EliminarFila(int IdfilaVirtual)
