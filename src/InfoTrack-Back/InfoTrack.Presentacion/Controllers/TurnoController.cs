@@ -141,6 +141,48 @@ namespace InfoTrack.Server.Controllers
             }
         }
 
+
+        [HttpGet("DatosAcademicos/{legajo}")]
+        public async Task<IActionResult> ObtenerDatosAcademicos(string legajo, [FromServices] IHttpClientFactory httpClientFactory)
+        {
+            try
+            {
+                // 1. Creamos un cliente HTTP
+                // En la vida real, este cliente viaja por internet hacia los servidores de Rectorado.
+                var cliente = httpClientFactory.CreateClient();
+
+                // 2. Definimos la URL de la API externa. 
+                // En el futuro será algo como: "https://api.siu.utn.edu.ar/v1/alumnos/{legajo}"
+                // Hoy, armamos la URL para que apunte a nuestro propio Mock en Program.cs
+                var urlExterna = $"{Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{legajo}";
+
+                // 3. Hacemos la petición HTTP GET al "SIU-Guaraní"
+                var respuestaSiu = await cliente.GetAsync(urlExterna);
+
+                // 4. Verificamos si la universidad nos respondió bien
+                if (!respuestaSiu.IsSuccessStatusCode)
+                {
+                    if (respuestaSiu.StatusCode == System.Net.HttpStatusCode.NotFound)
+                        return NotFound(new { mensaje = "El legajo no se encuentra registrado en el sistema académico oficial." });
+
+                    return BadRequestProblem("Error de comunicación con el sistema académico (SIU-Guaraní).");
+                }
+
+                // 5. Extraemos el JSON crudo que nos mandó el SIU
+                var jsonString = await respuestaSiu.Content.ReadAsStringAsync();
+
+                // Lo deserializamos genéricamente para pasarlo tal cual al Frontend
+                var datosAcademicos = JsonSerializer.Deserialize<object>(jsonString);
+
+                // 6. Se lo mandamos al Frontend (React)
+                return Ok(datosAcademicos);
+            }
+            catch (Exception ex)
+            {
+                return BadRequestProblem($"Error interno en la integración académica: {ex.Message}");
+            }
+        }
+
         private IActionResult BadRequestProblem(string detail) =>
             Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad Request", detail: detail);
 
