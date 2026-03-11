@@ -208,9 +208,9 @@ public class TurnoRepository : ITurnoRepository
             IdTramite = dto.IdTramite,
             Telefono = dto.Telefono,
             MotivoCancelacion = dto.MotivoCancelacion,
-            NombreCompletoAlumno = entity.NombreCompletoAlumno,
-            CarreraAlumno = entity.CarreraAlumno,
-            ComisionAlumno = entity.ComisionAlumno,
+            NombreCompletoAlumno = dto.NombreCompletoAlumno,
+            CarreraAlumno = dto.CarreraAlumno,
+            ComisionAlumno = dto.ComisionAlumno,
             EstadoTurno = dto.EstadoTurno == null
                 ? null
                 : new EstadoTurno
