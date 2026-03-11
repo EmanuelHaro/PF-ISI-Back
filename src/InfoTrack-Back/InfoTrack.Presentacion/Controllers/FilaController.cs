@@ -75,6 +75,10 @@ namespace InfoTrack.Presentacion.Controllers
                             comisionAlumno = conteoComisiones.OrderByDescending(c => c.Value).First().Key;
                         }
                     }
+                    else
+                    {
+                        return BadRequestProblem($"El SIU rechazó la petición. Código HTTP: {(int)respuestaSiu.StatusCode} ({respuestaSiu.StatusCode}). URL: {urlExterna}");
+                    }
                 }
                 catch (Exception ex)
                 {
