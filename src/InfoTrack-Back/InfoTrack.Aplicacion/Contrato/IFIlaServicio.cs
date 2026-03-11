@@ -9,7 +9,7 @@ namespace InfoTrack.Aplicacion.Contrato
 {
     public interface IFilaServicio
     {
-        Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId);
+        Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId, string? nombreAlumno = null, string? carreraAlumno = null, string? comisionAlumno = null);
 
         Task<List<FilaVirtual>> ObtenerFila();
 

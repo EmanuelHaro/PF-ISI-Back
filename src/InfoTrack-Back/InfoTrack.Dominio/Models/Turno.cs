@@ -19,6 +19,9 @@ namespace InfoTrack.Dominio.Models
         public DateTime FechaDeCreacion { get; set; }
         public DateTime FechaUltimaModificacion { get; set; }
         public DateTime? FechaInicioAtencion { get; set; }
+        public string? NombreCompletoAlumno { get; set; }
+        public string? CarreraAlumno { get; set; }
+        public string? ComisionAlumno { get; set; }
 
         public int IdEstadoTurno { get; set; }
         public virtual EstadoTurno? EstadoTurno { get; set; }

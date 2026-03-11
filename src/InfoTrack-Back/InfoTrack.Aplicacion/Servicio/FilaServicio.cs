@@ -28,7 +28,7 @@ public class FilaServicio : IFilaServicio
         _turnosTimeZone = ResolveTurnosTimeZone(configuration["Turnos:TimeZoneId"]);
     }
 
-    public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId)
+    public async Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId, string? nombreAlumno = null, string? carreraAlumno = null, string? comisionAlumno = null)
     {
         if (!string.IsNullOrWhiteSpace(deviceId))
         {
@@ -60,6 +60,11 @@ public class FilaServicio : IFilaServicio
             IdEstadoTurno = (int)IdEstadoTurno.Pendiente,
             FechaDeCreacion = SystemClock.UtcNow,
             FechaUltimaModificacion = SystemClock.UtcNow,
+
+            // 👇 Pegamos los datos del SIU al turno antes de guardarlo
+            NombreCompletoAlumno = nombreAlumno,
+            CarreraAlumno = carreraAlumno,
+            ComisionAlumno = comisionAlumno
         };
 
         var turnoCreado = await _turnoRepository.CrearAsync(nuevoTurno);

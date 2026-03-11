@@ -17,14 +17,15 @@ namespace InfoTrack.Presentacion.Controllers
     {
         private static readonly JsonSerializerOptions SseJsonOptions = new(JsonSerializerDefaults.Web);
         private readonly IFilaServicio _filaServicio;
+
         public FilaController(IFilaServicio filaServicio)
         {
             _filaServicio = filaServicio;
         }
 
+
         [HttpPost("AgregarTurnoAFila")]
-        
-        public async Task<IActionResult> AgregarTurnoAFila(IniciarTurnoRequest request)
+        public async Task<IActionResult> AgregarTurnoAFila(IniciarTurnoRequest request, [FromServices] IHttpClientFactory httpClientFactory)
         {
             try
             {
@@ -33,14 +34,68 @@ namespace InfoTrack.Presentacion.Controllers
                     return BadRequestProblem("No se pudo validar la solicitud. Recargá la página e intentá nuevamente.");
                 }
 
-                var respuesta = await _filaServicio.AgregarTurnoAFila(request.Legajo, request.IdTramite, request.DeviceId);
+                string? nombreAlumno = null;
+                string? carreraAlumno = null;
+                string? comisionAlumno = null;
+
+                try
+                {
+                    // Usamos la fábrica para crear el "teléfono"
+                    var cliente = httpClientFactory.CreateClient();
+                    var urlExterna = $"{Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{request.Legajo}";
+                    var respuestaSiu = await cliente.GetAsync(urlExterna);
+
+                    if (respuestaSiu.IsSuccessStatusCode)
+                    {
+                        var jsonString = await respuestaSiu.Content.ReadAsStringAsync();
+                        using var document = System.Text.Json.JsonDocument.Parse(jsonString);
+                        var root = document.RootElement;
+
+                        var nombres = root.GetProperty("persona").GetProperty("nombres").GetString();
+                        var apellidos = root.GetProperty("persona").GetProperty("apellidos").GetString();
+                        nombreAlumno = $"{nombres} {apellidos}";
+
+                        carreraAlumno = root.GetProperty("carrera").GetProperty("nombre").GetString();
+
+                        var inscripciones = root.GetProperty("inscripciones_activas").EnumerateArray();
+                        var conteoComisiones = new Dictionary<string, int>();
+
+                        foreach (var insc in inscripciones)
+                        {
+                            var com = insc.GetProperty("comision").GetString();
+                            if (!string.IsNullOrEmpty(com))
+                            {
+                                if (conteoComisiones.ContainsKey(com)) conteoComisiones[com]++;
+                                else conteoComisiones[com] = 1;
+                            }
+                        }
+
+                        if (conteoComisiones.Any())
+                        {
+                            comisionAlumno = conteoComisiones.OrderByDescending(c => c.Value).First().Key;
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    // Si falla, sigue de largo y los deja en null
+                }
+
+                // 👇 AHORA SÍ: Le pasamos los datos a tu servicio
+                var respuesta = await _filaServicio.AgregarTurnoAFila(
+                    request.Legajo,
+                    request.IdTramite,
+                    request.DeviceId,
+                    nombreAlumno,
+                    carreraAlumno,
+                    comisionAlumno
+                );
+
                 var response = new TurnoResponse()
                 {
                     PublicToken = respuesta.PublicToken,
                     Legajo = respuesta.Legajo,
                     IdEstadoTurno = respuesta.IdEstadoTurno,
-                    //EstadoTurno = respuesta.EstadoTurno,
-                    //IdTramite = respuesta.IdTramite,
                     Tramite = respuesta.Tramite?.Descripcion,
                     FechaDeCreacion = respuesta.FechaDeCreacion,
                     FechaUltimaModificacion = respuesta.FechaUltimaModificacion,

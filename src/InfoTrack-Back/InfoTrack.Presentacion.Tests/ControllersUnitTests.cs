@@ -33,7 +33,7 @@ public class ControllersUnitTests
 
     private sealed class FakeFilaServicio : IFilaServicio
     {
-        public Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId) => throw new System.NotImplementedException();
+        public Task<Turno> AgregarTurnoAFila(double? legajo, int tipoDeTramite, string? deviceId, string? nombreAlumno = null, string? carreraAlumno = null, string? comisionAlumno = null) => throw new System.NotImplementedException();
         public Task<List<FilaVirtual>> ObtenerFila() => Task.FromResult(new List<FilaVirtual>());
         public Task<bool> EliminarTurnoDeFila(int IdfilaVirtual) => Task.FromResult(true);
         public Task<Turno> AtenderTurno(int idTurno) => throw new System.NotImplementedException();
