@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using InfoTrack.Aplicacion.Contrato;
 using InfoTrack.Infraestructura.Persistence;
 using InfoTrack.Infraestructura.Servicio;
@@ -153,139 +153,139 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
 {
     var baseDeDatosMock = new[]
     {
-        // --- INGENIER�A EN SISTEMAS (K) ---
+        // --- INGENIERÍA EN SISTEMAS (K) ---
         new {
             legajo = "32150",
-            persona = new { nombres = "Juan Ignacio", apellidos = "P�rez", email = "jperez@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "ISI", nombre = "Ingenier�a en Sistemas de Informaci�n" },
+            persona = new { nombres = "Juan Ignacio", apellidos = "Pérez", email = "jperez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
             estado = new { regularidad = "Regular", anio_ingreso = 2023 },
             inscripciones_activas = new[] {
-                new { materia = "An�lisis Matem�tico I", comision = "1K2" },
-                new { materia = "�lgebra y Geometr�a Anal�tica", comision = "1K2" },
-                new { materia = "Sistemas y Organizaciones", comision = "1K2" }, // Mayor�a: 1K2 (3)
-                new { materia = "F�sica I", comision = "1K3" },
-                new { materia = "Ingenier�a y Sociedad", comision = "1K3" }
+                new { materia = "Análisis Matemático I", comision = "1K2" },
+                new { materia = "Álgebra y Geometría Analítica", comision = "1K2" },
+                new { materia = "Sistemas y Organizaciones", comision = "1K2" }, // Mayoría: 1K2 (3)
+                new { materia = "Física I", comision = "1K3" },
+                new { materia = "Ingeniería y Sociedad", comision = "1K3" }
             }
         },
         new {
             legajo = "35822",
-            persona = new { nombres = "Mar�a Laura", apellidos = "G�mez", email = "mgomez@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "ISI", nombre = "Ingenier�a en Sistemas de Informaci�n" },
+            persona = new { nombres = "María Laura", apellidos = "Gómez", email = "mgomez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
             estado = new { regularidad = "Regular", anio_ingreso = 2022 },
             inscripciones_activas = new[] {
-                new { materia = "An�lisis Matem�tico II", comision = "2K1" },
-                new { materia = "Sintaxis y Sem�ntica", comision = "2K1" },
-                new { materia = "Paradigmas de Programaci�n", comision = "2K1" },
-                new { materia = "Sistemas Operativos", comision = "2K1" }, // Mayor�a: 2K1 (4)
-                new { materia = "F�sica II", comision = "2K4" }
+                new { materia = "Análisis Matemático II", comision = "2K1" },
+                new { materia = "Sintaxis y Semántica", comision = "2K1" },
+                new { materia = "Paradigmas de Programación", comision = "2K1" },
+                new { materia = "Sistemas Operativos", comision = "2K1" }, // Mayoría: 2K1 (4)
+                new { materia = "Física II", comision = "2K4" }
             }
         },
         new {
             legajo = "48201",
             persona = new { nombres = "Carlos", apellidos = "Ruiz", email = "cruiz@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "ISI", nombre = "Ingenier�a en Sistemas de Informaci�n" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
             estado = new { regularidad = "Regular", anio_ingreso = 2021 },
             inscripciones_activas = new[] {
-                new { materia = "Dise�o de Sistemas", comision = "3K3" },
-                new { materia = "Gesti�n de Datos", comision = "3K3" },
-                new { materia = "Matem�tica Superior", comision = "3K3" }, // Mayor�a: 3K3 (3)
-                new { materia = "Econom�a", comision = "3K1" },
-                new { materia = "Redes de Informaci�n", comision = "4K1" }
+                new { materia = "Diseño de Sistemas", comision = "3K3" },
+                new { materia = "Gestión de Datos", comision = "3K3" },
+                new { materia = "Matemática Superior", comision = "3K3" }, // Mayoría: 3K3 (3)
+                new { materia = "Economía", comision = "3K1" },
+                new { materia = "Redes de Información", comision = "4K1" }
             }
         },
         new {
             legajo = "51300",
-            persona = new { nombres = "Sof�a", apellidos = "D�az", email = "sdiaz@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "ISI", nombre = "Ingenier�a en Sistemas de Informaci�n" },
+            persona = new { nombres = "Sofía", apellidos = "Díaz", email = "sdiaz@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
             estado = new { regularidad = "Regular", anio_ingreso = 2019 },
             inscripciones_activas = new[] {
-                new { materia = "Ingenier�a de Software", comision = "4K2" },
-                new { materia = "Legislaci�n", comision = "4K2" },
-                new { materia = "Teor�a de Control", comision = "4K2" }, // Mayor�a: 4K2 (3)
+                new { materia = "Ingeniería de Software", comision = "4K2" },
+                new { materia = "Legislación", comision = "4K2" },
+                new { materia = "Teoría de Control", comision = "4K2" }, // Mayoría: 4K2 (3)
                 new { materia = "Proyecto Final", comision = "5K1" },
                 new { materia = "Inteligencia Artificial", comision = "5K1" }
             }
         },
 
-        // --- INGENIER�A EL�CTRICA (Q) ---
+        // --- INGENIERÍA ELÉCTRICA (Q) ---
         new {
             legajo = "39055",
-            persona = new { nombres = "Mart�n", apellidos = "L�pez", email = "mlopez@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "IE", nombre = "Ingenier�a El�ctrica" },
+            persona = new { nombres = "Martín", apellidos = "López", email = "mlopez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IE", nombre = "Ingeniería Eléctrica" },
             estado = new { regularidad = "Regular", anio_ingreso = 2024 },
             inscripciones_activas = new[] {
-                new { materia = "An�lisis Matem�tico I", comision = "1Q1" },
-                new { materia = "�lgebra", comision = "1Q1" },
-                new { materia = "F�sica I", comision = "1Q1" }, // Mayor�a: 1Q1 (3)
-                new { materia = "Qu�mica", comision = "1Q2" },
-                new { materia = "Fundamentos de Inform�tica", comision = "1Q2" }
+                new { materia = "Análisis Matemático I", comision = "1Q1" },
+                new { materia = "Álgebra", comision = "1Q1" },
+                new { materia = "Física I", comision = "1Q1" }, // Mayoría: 1Q1 (3)
+                new { materia = "Química", comision = "1Q2" },
+                new { materia = "Fundamentos de Informática", comision = "1Q2" }
             }
         },
         new {
             legajo = "44810",
-            persona = new { nombres = "Luc�a", apellidos = "Fern�ndez", email = "lfernandez@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "IE", nombre = "Ingenier�a El�ctrica" },
+            persona = new { nombres = "Lucía", apellidos = "Fernández", email = "lfernandez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IE", nombre = "Ingeniería Eléctrica" },
             estado = new { regularidad = "Regular", anio_ingreso = 2021 },
             inscripciones_activas = new[] {
                 new { materia = "Electrotecnia I", comision = "3Q2" },
-                new { materia = "M�quinas El�ctricas I", comision = "3Q2" },
-                new { materia = "Termodin�mica", comision = "3Q2" },
-                new { materia = "Mec�nica", comision = "3Q2" }, // Mayor�a: 3Q2 (4)
-                new { materia = "C�lculo Num�rico", comision = "2Q1" }
+                new { materia = "Máquinas Eléctricas I", comision = "3Q2" },
+                new { materia = "Termodinámica", comision = "3Q2" },
+                new { materia = "Mecánica", comision = "3Q2" }, // Mayoría: 3Q2 (4)
+                new { materia = "Cálculo Numérico", comision = "2Q1" }
             }
         },
         new {
             legajo = "50105",
             persona = new { nombres = "Diego", apellidos = "Herrera", email = "dherrera@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "IE", nombre = "Ingenier�a El�ctrica" },
+            carrera = new { codigo = "IE", nombre = "Ingeniería Eléctrica" },
             estado = new { regularidad = "Regular", anio_ingreso = 2020 },
             inscripciones_activas = new[] {
                 new { materia = "Sistemas de Potencia", comision = "4Q1" },
-                new { materia = "Electr�nica de Potencia", comision = "4Q1" },
-                new { materia = "Protecciones El�ctricas", comision = "4Q1" }, // Mayor�a: 4Q1 (3)
-                new { materia = "Econom�a", comision = "4Q2" },
-                new { materia = "Organizaci�n Industrial", comision = "4Q2" }
+                new { materia = "Electrónica de Potencia", comision = "4Q1" },
+                new { materia = "Protecciones Eléctricas", comision = "4Q1" }, // Mayoría: 4Q1 (3)
+                new { materia = "Economía", comision = "4Q2" },
+                new { materia = "Organización Industrial", comision = "4Q2" }
             }
         },
 
-        // --- INGENIER�A MEC�NICA (S) ---
+        // --- INGENIERÍA MECÁNICA (S) ---
         new {
             legajo = "35600",
-            persona = new { nombres = "Ana", apellidos = "Mart�nez", email = "amartinez@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "IM", nombre = "Ingenier�a Mec�nica" },
+            persona = new { nombres = "Ana", apellidos = "Martínez", email = "amartinez@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
             estado = new { regularidad = "Regular", anio_ingreso = 2023 },
             inscripciones_activas = new[] {
-                new { materia = "An�lisis Matem�tico II", comision = "2S1" },
-                new { materia = "F�sica II", comision = "2S1" },
-                new { materia = "Estabilidad I", comision = "2S1" }, // Mayor�a: 2S1 (3)
-                new { materia = "Materiales Met�licos", comision = "2S2" },
-                new { materia = "Dise�o Mec�nico", comision = "2S2" }
+                new { materia = "Análisis Matemático II", comision = "2S1" },
+                new { materia = "Física II", comision = "2S1" },
+                new { materia = "Estabilidad I", comision = "2S1" }, // Mayoría: 2S1 (3)
+                new { materia = "Materiales Metálicos", comision = "2S2" },
+                new { materia = "Diseño Mecánico", comision = "2S2" }
             }
         },
         new {
             legajo = "47450",
             persona = new { nombres = "Pedro", apellidos = "Castro", email = "pcastro@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "IM", nombre = "Ingenier�a Mec�nica" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
             estado = new { regularidad = "Regular", anio_ingreso = 2022 },
             inscripciones_activas = new[] {
                 new { materia = "Mecanismos", comision = "3S3" },
-                new { materia = "Termodin�mica", comision = "3S3" },
-                new { materia = "Mec�nica de los Fluidos", comision = "3S3" },
-                new { materia = "Elementos de M�quinas", comision = "3S3" }, // Mayor�a: 3S3 (4)
+                new { materia = "Termodinámica", comision = "3S3" },
+                new { materia = "Mecánica de los Fluidos", comision = "3S3" },
+                new { materia = "Elementos de Máquinas", comision = "3S3" }, // Mayoría: 3S3 (4)
                 new { materia = "Electrotecnia", comision = "3S1" }
             }
         },
         new {
             legajo = "51380",
-            persona = new { nombres = "Valentina", apellidos = "R�os", email = "vrios@alumnos.utn.edu.ar" },
-            carrera = new { codigo = "IM", nombre = "Ingenier�a Mec�nica" },
+            persona = new { nombres = "Valentina", apellidos = "Ríos", email = "vrios@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "IM", nombre = "Ingeniería Mecánica" },
             estado = new { regularidad = "Regular", anio_ingreso = 2019 },
             inscripciones_activas = new[] {
                 new { materia = "Mantenimiento", comision = "5S1" },
                 new { materia = "Instalaciones Industriales", comision = "5S1" },
-                new { materia = "Proyecto Final", comision = "5S1" }, // Mayor�a: 5S1 (3)
-                new { materia = "M�quinas T�rmicas", comision = "4S2" },
-                new { materia = "Tecnolog�a del Calor", comision = "4S2" }
+                new { materia = "Proyecto Final", comision = "5S1" }, // Mayoría: 5S1 (3)
+                new { materia = "Máquinas Térmicas", comision = "4S2" },
+                new { materia = "Tecnología del Calor", comision = "4S2" }
             }
         }
     };
@@ -294,10 +294,13 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
 
     if (alumno == null)
     {
-        return Results.NotFound(new { mensaje = "Legajo no encontrado en el sistema acad�mico." });
+        return Results.NotFound(new { mensaje = "Legajo no encontrado en el sistema académico." });
     }
 
-    return Results.Ok(alumno);
+    return Results.Content(
+        System.Text.Json.JsonSerializer.Serialize(alumno),
+        "application/json; charset=utf-8"
+    );
 });
 
 
