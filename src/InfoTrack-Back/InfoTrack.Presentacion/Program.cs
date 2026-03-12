@@ -251,6 +251,67 @@ app.MapGet("/api/mock-siu/alumnos/{legajo}", (string legajo) =>
             }
         },
 
+        new {
+            legajo = "52432",
+            persona = new { nombres = "Lucas Dante", apellidos = "Depetris", email = "lucasdepetris@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Proyecto Final", comision = "5K1" },
+                new { materia = "Inteligencia Artificial", comision = "5K1" },
+                new { materia = "Sistemas de Gestión", comision = "5K1" }
+            }
+        },
+
+        new {
+            legajo = "48223",
+            persona = new { nombres = "Daniela", apellidos = "Diaz", email = "danidiaz@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Proyecto Final", comision = "5K1" },
+                new { materia = "Inteligencia Artificial", comision = "5K1" },
+                new { materia = "Sistemas de Gestión", comision = "5K1" }
+            }
+        },
+
+        new {
+            legajo = "50439",
+            persona = new { nombres = "Emanuel", apellidos = "Haro", email = "emanuelharo@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Proyecto Final", comision = "5K1" },
+                new { materia = "Inteligencia Artificial", comision = "5K1" },
+                new { materia = "Sistemas de Gestión", comision = "5K1" }
+            }
+        },
+
+        new {
+            legajo = "50067",
+            persona = new { nombres = "Maribel", apellidos = "Masucci", email = "emanuelharo@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Proyecto Final", comision = "5K1" },
+                new { materia = "Inteligencia Artificial", comision = "5K1" },
+                new { materia = "Sistemas de Gestión", comision = "5K1" }
+            }
+        },
+
+        new {
+            legajo = "17271",
+            persona = new { nombres = "Victor Fabian", apellidos = "Cobos", email = "fabiancobos@alumnos.utn.edu.ar" },
+            carrera = new { codigo = "ISI", nombre = "Ingeniería en Sistemas de Información" },
+            estado = new { regularidad = "Regular", anio_ingreso = 2024 },
+            inscripciones_activas = new[] {
+                new { materia = "Proyecto Final", comision = "5K1" },
+                new { materia = "Inteligencia Artificial", comision = "5K1" },
+                new { materia = "Sistemas de Gestión", comision = "5K1" }
+            }
+        },
+
+
         // --- INGENIERÍA ELÉCTRICA (Q) ---
         new {
             legajo = "39055",

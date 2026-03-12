@@ -29,34 +29,29 @@ namespace InfoTrack.Presentacion.Controllers
         [HttpPost("AgregarTurnoAFila")]
         public async Task<IActionResult> AgregarTurnoAFila(IniciarTurnoRequest request, [FromServices] IHttpClientFactory httpClientFactory)
         {
-            try
+            // 1. Valores por defecto (se usarán si no hay legajo o si el SIU falla)
+            string? nombreAlumno = "Ingresante (Sin Legajo)";
+            string? carreraAlumno = null;
+            string? comisionAlumno = null;
+
+            // 2. Solo consultamos al SIU si el legajo es válido
+            if (request.Legajo.HasValue && request.Legajo.Value > 0)
             {
-                if (string.IsNullOrWhiteSpace(request.DeviceId))
-                {
-                    return BadRequestProblem("No se pudo validar la solicitud. Recargá la página e intentá nuevamente.");
-                }
-
-                string? nombreAlumno = null;
-                string? carreraAlumno = null;
-                string? comisionAlumno = null;
-
                 try
                 {
-                    var legajoStr = ((long)request.Legajo!.Value).ToString();
+                    var legajoStr = request.Legajo.Value.ToString();
                     var urlExterna = $"{Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{legajoStr}";
 
                     var cliente = httpClientFactory.CreateClient();
                     var respuestaSiu = await cliente.GetAsync(urlExterna);
 
-
                     if (respuestaSiu.IsSuccessStatusCode)
                     {
-                        // 1. Leemos directamente como Stream para evitar problemas de tildes (UTF-8)
                         var stream = await respuestaSiu.Content.ReadAsStreamAsync();
                         using var document = await System.Text.Json.JsonDocument.ParseAsync(stream);
                         var root = document.RootElement;
 
-                        // 2. Mapeo seguro (TryGetProperty evita que el código explote si falta algún dato)
+                        // Mapeo de Persona
                         if (root.TryGetProperty("persona", out var persona))
                         {
                             var nombres = persona.TryGetProperty("nombres", out var n) ? n.GetString() : "";
@@ -64,26 +59,22 @@ namespace InfoTrack.Presentacion.Controllers
                             nombreAlumno = $"{nombres} {apellidos}".Trim();
                         }
 
+                        // Mapeo de Carrera
                         if (root.TryGetProperty("carrera", out var carrera))
                         {
                             carreraAlumno = carrera.TryGetProperty("nombre", out var c) ? c.GetString() : null;
                         }
 
-                        // 3. Nueva lógica de Comisiones (Mayoría y Desempate)
+                        // Lógica de Comisiones
                         if (root.TryGetProperty("inscripciones_activas", out var inscripciones))
                         {
                             var listaComisiones = new List<string>();
-
-                            // Juntamos todas las comisiones en las que está inscripto
                             foreach (var insc in inscripciones.EnumerateArray())
                             {
                                 if (insc.TryGetProperty("comision", out var comElement))
                                 {
                                     var com = comElement.GetString();
-                                    if (!string.IsNullOrWhiteSpace(com))
-                                    {
-                                        listaComisiones.Add(com.Trim());
-                                    }
+                                    if (!string.IsNullOrWhiteSpace(com)) listaComisiones.Add(com.Trim());
                                 }
                             }
 
@@ -91,51 +82,50 @@ namespace InfoTrack.Presentacion.Controllers
                             {
                                 comisionAlumno = listaComisiones
                                     .GroupBy(c => c)
-                                    .OrderByDescending(g => g.Count()) //  Regla 1: La que tenga más materias
-                                    .ThenByDescending(g => g.Key)      //  Regla 2 (Desempate): La del número más alto ('4k1' le gana a '3k2')
+                                    .OrderByDescending(g => g.Count())
+                                    .ThenByDescending(g => g.Key)
                                     .Select(g => g.Key)
                                     .FirstOrDefault();
                             }
                         }
-
-                        Console.WriteLine($"DEBUG SIU: Mapeo exitoso -> Nombre: {nombreAlumno} | Carrera: {carreraAlumno} | Comision calculada: {comisionAlumno}");
+                        Console.WriteLine($"DEBUG SIU: Mapeo exitoso -> {nombreAlumno}");
                     }
                     else
                     {
-                        return BadRequestProblem($"El SIU rechazó la petición. Código HTTP: {(int)respuestaSiu.StatusCode} ({respuestaSiu.StatusCode}). URL: {urlExterna}");
+                        // Si el legajo no existe en el SIU, igual lo dejamos pasar pero avisamos en el log
+                        Console.WriteLine($"AVISO: Legajo {request.Legajo} no encontrado en SIU. Se registrará como Ingresante.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    return BadRequestProblem($"Error de red llamando al SIU: {ex.Message} | URL Intentada: {Request.Scheme}://{Request.Host}/api/mock-siu/alumnos/{request.Legajo}");
+                    // Error de red o de parseo, registramos pero no cortamos el flujo
+                    Console.WriteLine($"ERROR SIU: {ex.Message}");
                 }
-
-                var respuesta = await _filaServicio.AgregarTurnoAFila(
-                    request.Legajo,
-                    request.IdTramite,
-                    request.DeviceId,
-                    nombreAlumno,
-                    carreraAlumno,
-                    comisionAlumno
-                );
-
-                var response = new TurnoResponse()
-                {
-                    PublicToken = respuesta.PublicToken,
-                    Legajo = respuesta.Legajo,
-                    IdEstadoTurno = respuesta.IdEstadoTurno,
-                    Tramite = respuesta.Tramite?.Descripcion,
-                    FechaDeCreacion = respuesta.FechaDeCreacion,
-                    FechaUltimaModificacion = respuesta.FechaUltimaModificacion,
-                    NombreTurno = respuesta.NombreTurno,
-                    IdTurno = respuesta.IdTurno,
-                };
-                return Ok(response);
             }
-            catch (Exception ex)
+
+            // 3. Creación del turno (con datos del SIU o con los de defecto)
+            var respuesta = await _filaServicio.AgregarTurnoAFila(
+                request.Legajo,
+                request.IdTramite,
+                request.DeviceId,
+                nombreAlumno,
+                carreraAlumno,
+                comisionAlumno
+            );
+
+            var response = new TurnoResponse()
             {
-                return BadRequestProblem(ex.Message);
-            }
+                PublicToken = respuesta.PublicToken,
+                Legajo = respuesta.Legajo,
+                IdEstadoTurno = respuesta.IdEstadoTurno,
+                Tramite = respuesta.Tramite?.Descripcion,
+                FechaDeCreacion = respuesta.FechaDeCreacion,
+                FechaUltimaModificacion = respuesta.FechaUltimaModificacion,
+                NombreTurno = respuesta.NombreTurno,
+                IdTurno = respuesta.IdTurno,
+            };
+
+            return Ok(response);
         }
 
 
